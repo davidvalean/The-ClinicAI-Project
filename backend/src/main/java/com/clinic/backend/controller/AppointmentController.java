@@ -45,8 +45,9 @@ public class AppointmentController {
         return appointmentService.findForPatient(currentUser.getId(), status);
     }
 
+    // Patients cancel their own bookings; doctors cancel bookings made with them.
     @PatchMapping("/{id}/cancel")
-    @PreAuthorize("hasRole('PATIENT')")
+    @PreAuthorize("hasAnyRole('PATIENT', 'DOCTOR')")
     public AppointmentDto cancel(@PathVariable Long id, @AuthenticationPrincipal User currentUser) {
         return appointmentService.cancel(id, currentUser);
     }
