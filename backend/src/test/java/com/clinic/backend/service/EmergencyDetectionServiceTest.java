@@ -26,7 +26,13 @@ class EmergencyDetectionServiceTest {
             "I have chest pain",
             "I can't breathe",
             "I can’t breathe",
-            "He passed out"
+            "He passed out",
+            // words in between the key terms
+            "Am o durere puternică în piept",
+            "Simt o apăsare mare în piept",
+            "I have a sharp pain in my chest",
+            "Nu mai pot să respir",
+            "Respir foarte greu de azi"
     })
     void detectsEmergencies(String message) {
         assertThat(service.isEmergency(message)).isTrue();
@@ -39,7 +45,9 @@ class EmergencyDetectionServiceTest {
             "Am febră 38 de două zile",
             "Vreau o programare la dermatologie",
             "Am dureri de cap dimineața",
-            "Unde găsesc un cardiolog?"
+            "Unde găsesc un cardiolog?",
+            "Am dureri de spate și de genunchi",
+            "Vreau un control al pieptului la cardiologie"
     })
     void ignoresNonEmergencies(String message) {
         assertThat(service.isEmergency(message)).isFalse();

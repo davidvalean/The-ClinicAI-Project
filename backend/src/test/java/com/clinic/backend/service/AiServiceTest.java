@@ -66,8 +66,9 @@ class AiServiceTest {
     @BeforeEach
     void setUp() {
         Clock fixedClock = Clock.fixed(NOW.atZone(ZONE).toInstant(), ZONE);
-        AiProperties properties = new AiProperties("key", "http://localhost", "model", null, Duration.ofSeconds(5), 10);
-        service = new AiService(llmClient, chatMessageRepository, specialtyRepository, properties, fixedClock);
+        AiProperties properties = new AiProperties("key", "http://localhost", "model", null, Duration.ofSeconds(5), 10, 20);
+        service = new AiService(llmClient, chatMessageRepository, specialtyRepository, properties,
+                new EmergencyDetectionService(), fixedClock);
 
         patient = new User();
         patient.setId(7L);
@@ -117,7 +118,8 @@ class AiServiceTest {
         when(llmClient.complete(anyList())).thenReturn(
                 "{\"message\":\"Sunați imediat la 112!\",\"recommendedSpecialtyId\":1,\"urgent\":true}");
 
-        ChatMessageDto reply = service.chat("Am o durere puternică în piept", patient);
+        // A message without emergency keywords, so it reaches the model and the model decides it is urgent.
+        ChatMessageDto reply = service.chat("Mă simt foarte rău și amețit", patient);
 
         assertThat(reply.urgent()).isTrue();
         assertThat(reply.recommendedSpecialtyId()).isNull();

@@ -15,7 +15,9 @@ public record AiProperties(
         // Leave it empty for models that do not support it, otherwise Groq rejects the request.
         String reasoningEffort,
         Duration timeout,
-        int historySize
+        int historySize,
+        // How many messages a patient may send to the assistant per day (0 or less = no limit).
+        int dailyMessageLimit
 ) {
     public boolean hasApiKey() {
         return apiKey != null && !apiKey.isBlank();

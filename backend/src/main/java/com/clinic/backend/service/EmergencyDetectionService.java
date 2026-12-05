@@ -6,13 +6,13 @@ import java.text.Normalizer;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
-import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 // Looks for emergency symptoms in the patient's message with a fixed keyword list.
 // It works independently of the AI model: if the model misses an emergency, the backend still
 // marks the answer as urgent, so the frontend shows the "call 112" banner.
 //
-// Usage from the AI chat:  boolean urgent = modelSaysUrgent || emergencyDetectionService.isEmergency(userMessage);
+// AiService calls it before the model: a message with emergency signs gets the 112 answer directly.
 @Service
 public class EmergencyDetectionService {
 
@@ -44,11 +44,33 @@ public class EmergencyDetectionService {
             "suicide", "kill myself"
     );
 
-    // One pattern per phrase. "(?<![a-z])" means the phrase must start at the beginning of a word,
+    // A sign we look for: the name reported back (e.g. "durere in piept") and the pattern that finds it.
+    private record Sign(String name, Pattern pattern) {
+    }
+
+    // "(?<![a-z])" means the match must start at the beginning of a word,
     // so "avc" does not match inside another word, while "lesin" still matches "lesinat".
-    private static final List<Pattern> PATTERNS = EMERGENCY_PHRASES.stream()
-            .map(phrase -> Pattern.compile("(?<![a-z])" + Pattern.quote(phrase)))
-            .toList();
+    private static final String WORD_START = "(?<![a-z])";
+
+    // Patients often put words in between: "durere puternica in piept", "pain in my chest".
+    // These patterns allow one to three words there and report the same sign name as the fixed phrase.
+    private static final List<Sign> FLEXIBLE_SIGNS = List.of(
+            new Sign("durere in piept", Pattern.compile(
+                    WORD_START + "(durere|dureri|apasare|presiune|junghi)(?: \\S+){1,3} (in|la) piept")),
+            new Sign("chest pain", Pattern.compile(
+                    WORD_START + "(pain|pressure|tightness)(?: \\S+){0,2} (in|on) (my |the |his |her )?chest")),
+            new Sign("nu pot respira", Pattern.compile(
+                    WORD_START + "nu (mai )?pot (sa )?respir")),
+            new Sign("respir greu", Pattern.compile(
+                    WORD_START + "respir(?: \\S+){1,2} greu"))
+    );
+
+    // The fixed phrases first (one pattern each), then the flexible ones.
+    private static final List<Sign> SIGNS = Stream.concat(
+            EMERGENCY_PHRASES.stream()
+                    .map(phrase -> new Sign(phrase, Pattern.compile(WORD_START + Pattern.quote(phrase)))),
+            FLEXIBLE_SIGNS.stream()
+    ).toList();
 
     private static final Pattern DIACRITICS = Pattern.compile("\\p{M}+");
     private static final Pattern WHITESPACE = Pattern.compile("\\s+");
@@ -63,9 +85,10 @@ public class EmergencyDetectionService {
             return List.of();
         }
         String text = normalize(message);
-        return IntStream.range(0, PATTERNS.size())
-                .filter(i -> PATTERNS.get(i).matcher(text).find())
-                .mapToObj(EMERGENCY_PHRASES::get)
+        return SIGNS.stream()
+                .filter(sign -> sign.pattern().matcher(text).find())
+                .map(Sign::name)
+                .distinct()
                 .toList();
     }
 
