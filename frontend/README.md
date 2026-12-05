@@ -28,7 +28,8 @@ Test accounts (created by the backend's DataSeeder): `pacient@clinic.ro` / `Paci
 - `src/components/` - layout (Navbar, Footer, ChatBubble), `ProtectedRoute`, shared UI (`ui.jsx`),
   `Logo`, `Icon`, `DoctorAvatar` (generated doctor illustrations) and the home page illustrations.
 - `src/pages/` - one file per page; pages still in progress show `ComingSoon`.
-- `src/utils/specialties.jsx` - Romanian names and icons for the specialties.
+- `src/utils/` - Romanian specialty names (`specialties.js`) and date helpers (`dates.js`);
+  the specialty icons are in `src/components/SpecialtyIcon.jsx`.
 
 ## Scripts
 
