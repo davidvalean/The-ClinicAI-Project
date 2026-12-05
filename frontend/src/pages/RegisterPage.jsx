@@ -52,7 +52,7 @@ export default function RegisterPage() {
       navigate(redirectTo ?? homePathFor(created), { replace: true })
     } catch (error) {
       if (error.response?.status === 409) {
-        setErrors({ email: 'Există deja un cont cu această adresă de email.' })
+        setErrors({ email: 'An account with this email address already exists.' })
       } else {
         setServerError(errorMessage(error))
       }
@@ -61,25 +61,25 @@ export default function RegisterPage() {
   }
 
   return (
-    <AuthLayout title="Creează cont" subtitle="Contul de pacient îți permite să faci programări și să folosești asistentul AI.">
+    <AuthLayout title="Create account" subtitle="A patient account lets you book appointments and use the AI assistant.">
       <form onSubmit={handleSubmit} noValidate className="space-y-5">
         {serverError && <Alert>{serverError}</Alert>}
 
         <div className="grid gap-5 sm:grid-cols-2">
-          <FormField label="Prenume" autoComplete="given-name" value={form.firstName} onChange={update('firstName')} error={errors.firstName} />
-          <FormField label="Nume" autoComplete="family-name" value={form.lastName} onChange={update('lastName')} error={errors.lastName} />
+          <FormField label="First name" autoComplete="given-name" value={form.firstName} onChange={update('firstName')} error={errors.firstName} />
+          <FormField label="Last name" autoComplete="family-name" value={form.lastName} onChange={update('lastName')} error={errors.lastName} />
         </div>
         <FormField
           label="Email"
           type="email"
           autoComplete="email"
-          placeholder="nume@exemplu.ro"
+          placeholder="name@example.com"
           value={form.email}
           onChange={update('email')}
           error={errors.email}
         />
         <FormField
-          label="Telefon (opțional)"
+          label="Phone (optional)"
           type="tel"
           autoComplete="tel"
           placeholder="0712345678"
@@ -89,16 +89,16 @@ export default function RegisterPage() {
         />
         <div className="grid gap-5 sm:grid-cols-2">
           <FormField
-            label="Parolă"
+            label="Password"
             type="password"
             autoComplete="new-password"
-            hint="Cel puțin 8 caractere."
+            hint="At least 8 characters."
             value={form.password}
             onChange={update('password')}
             error={errors.password}
           />
           <FormField
-            label="Confirmă parola"
+            label="Confirm password"
             type="password"
             autoComplete="new-password"
             value={form.confirmPassword}
@@ -108,13 +108,13 @@ export default function RegisterPage() {
         </div>
 
         <Button type="submit" loading={submitting} className="w-full py-3.5 text-base">
-          Creează contul
+          Create account
         </Button>
 
         <p className="text-center text-sm text-muted">
-          Ai deja cont?{' '}
+          Already have an account?{' '}
           <Link to="/autentificare" state={location.state} className="font-semibold text-brand-600 hover:text-brand-700">
-            Intră în cont
+            Sign in
           </Link>
         </p>
       </form>

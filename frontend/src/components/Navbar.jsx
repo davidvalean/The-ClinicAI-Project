@@ -5,18 +5,18 @@ import Icon from './Icon'
 import Logo from './Logo'
 
 const ROLE_LINKS = {
-  PATIENT: { to: '/programarile-mele', label: 'Programările mele' },
-  DOCTOR: { to: '/panou-doctor', label: 'Panou medic' },
-  ADMIN: { to: '/admin', label: 'Administrare' },
+  PATIENT: { to: '/programarile-mele', label: 'My appointments' },
+  DOCTOR: { to: '/panou-doctor', label: 'Doctor panel' },
+  ADMIN: { to: '/admin', label: 'Administration' },
 }
 
-const ROLE_NAMES = { PATIENT: 'Pacient', DOCTOR: 'Medic', ADMIN: 'Administrator' }
+const ROLE_NAMES = { PATIENT: 'Patient', DOCTOR: 'Doctor', ADMIN: 'Administrator' }
 
 function mainLinks(user) {
   const links = [
-    { to: '/medici', label: 'Medici' },
-    { to: '/specialitati', label: 'Specialități' },
-    { to: '/asistent', label: 'Asistent AI' },
+    { to: '/medici', label: 'Doctors' },
+    { to: '/specialitati', label: 'Specialties' },
+    { to: '/asistent', label: 'AI assistant' },
   ]
   if (user && ROLE_LINKS[user.role]) {
     links.push(ROLE_LINKS[user.role])
@@ -39,7 +39,7 @@ function AccountMenu() {
     return (
       <Link to="/autentificare" className="flex items-center gap-2 text-[15px] text-ink hover:text-brand-600">
         <Icon name="user" className="h-5 w-5 text-brand-600" />
-        Intră în cont
+        Sign in
       </Link>
     )
   }
@@ -60,7 +60,7 @@ function AccountMenu() {
       </button>
       {open && (
         <>
-          <button type="button" className="fixed inset-0 z-10 cursor-default" aria-label="Închide meniul" onClick={() => setOpen(false)} />
+          <button type="button" className="fixed inset-0 z-10 cursor-default" aria-label="Close menu" onClick={() => setOpen(false)} />
           <div className="absolute right-0 z-20 mt-2 w-60 rounded-2xl bg-white p-2 shadow-lg ring-1 ring-black/5">
             <div className="px-3 py-2">
               <p className="truncate font-semibold">
@@ -75,7 +75,7 @@ function AccountMenu() {
               onClick={() => setOpen(false)}
               className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm hover:bg-black/5"
             >
-              <Icon name="calendar" className="h-4 w-4" /> {ROLE_LINKS[user.role]?.label ?? 'Contul meu'}
+              <Icon name="calendar" className="h-4 w-4" /> {ROLE_LINKS[user.role]?.label ?? 'My account'}
             </Link>
             <button
               type="button"
@@ -86,7 +86,7 @@ function AccountMenu() {
               }}
               className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm text-brand-700 hover:bg-brand-50"
             >
-              <Icon name="logout" className="h-4 w-4" /> Ieșire din cont
+              <Icon name="logout" className="h-4 w-4" /> Sign out
             </button>
           </div>
         </>
@@ -109,15 +109,15 @@ export default function Navbar() {
           <div className="hidden items-center gap-7 md:flex">
             <span className="hidden items-center gap-2 text-[15px] text-muted xl:flex">
               <span className="h-2 w-2 rounded-full bg-emerald-500" />
-              Program: L-V 08:00-20:00
+              Open: Mon-Fri 08:00-20:00
             </span>
             <Link to="/medici" className="flex items-center gap-2 text-[15px] hover:text-brand-600">
               <Icon name="plus" className="h-5 w-5 text-brand-600" />
-              Programează-te
+              Book an appointment
             </Link>
             <Link to="/asistent" className="flex items-center gap-2 text-[15px] hover:text-brand-600">
               <Icon name="sparkle" className="h-5 w-5 text-brand-600" />
-              Întreabă asistentul
+              Ask the assistant
             </Link>
             <AccountMenu />
           </div>
@@ -126,14 +126,14 @@ export default function Navbar() {
             type="button"
             className="rounded-full p-2 hover:bg-black/5 md:hidden"
             onClick={() => setMobileOpen((value) => !value)}
-            aria-label={mobileOpen ? 'Închide meniul' : 'Deschide meniul'}
+            aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
             aria-expanded={mobileOpen}
           >
             <Icon name={mobileOpen ? 'close' : 'menu'} className="h-6 w-6" />
           </button>
         </div>
 
-        <nav className="hidden justify-center gap-10 border-t border-black/5 py-4 md:flex" aria-label="Navigare principală">
+        <nav className="hidden justify-center gap-10 border-t border-black/5 py-4 md:flex" aria-label="Main navigation">
           {links.map((link) => (
             <NavLink key={link.to} to={link.to} className={navLinkClass}>
               {link.label}
@@ -142,7 +142,7 @@ export default function Navbar() {
         </nav>
 
         {mobileOpen && (
-          <nav className="flex flex-col gap-1 border-t border-black/5 py-4 md:hidden" aria-label="Navigare principală">
+          <nav className="flex flex-col gap-1 border-t border-black/5 py-4 md:hidden" aria-label="Main navigation">
             {links.map((link) => (
               <NavLink key={link.to} to={link.to} onClick={() => setMobileOpen(false)} className={({ isActive }) => `rounded-xl px-3 py-2.5 ${isActive ? 'bg-brand-50 text-brand-700' : ''}`}>
                 {link.label}

@@ -39,12 +39,12 @@ export function Spinner({ className = 'h-8 w-8 border-[3px]' }) {
     <span
       className={`inline-block animate-spin rounded-full border-current border-r-transparent text-brand-600 ${className}`}
       role="status"
-      aria-label="Se încarcă"
+      aria-label="Loading"
     />
   )
 }
 
-export function LoadingBlock({ text = 'Se încarcă...' }) {
+export function LoadingBlock({ text = 'Loading...' }) {
   return (
     <div className="flex flex-col items-center justify-center gap-3 py-16 text-muted">
       <Spinner />

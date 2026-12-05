@@ -19,8 +19,8 @@ export default function ProtectedRoute({ roles, children }) {
 
   if (roles && !roles.includes(user.role)) {
     return (
-      <EmptyState icon="shield" title="Nu ai acces la această pagină" action={<ButtonLink to="/">Înapoi la pagina principală</ButtonLink>}>
-        Pagina este disponibilă doar pentru alte tipuri de cont.
+      <EmptyState icon="shield" title="You do not have access to this page" action={<ButtonLink to="/">Back to the home page</ButtonLink>}>
+        This page is only available for other account types.
       </EmptyState>
     )
   }
