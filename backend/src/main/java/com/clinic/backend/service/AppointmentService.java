@@ -6,6 +6,7 @@ import com.clinic.backend.dto.TimeSlotDto;
 import com.clinic.backend.entity.Appointment;
 import com.clinic.backend.entity.AppointmentStatus;
 import com.clinic.backend.entity.Doctor;
+import com.clinic.backend.entity.Role;
 import com.clinic.backend.entity.User;
 import com.clinic.backend.exception.ConflictException;
 import com.clinic.backend.exception.InvalidRequestException;
@@ -129,18 +130,30 @@ public class AppointmentService {
         return Stream.concat(upcoming, past).map(AppointmentDto::from).toList();
     }
 
+    // A patient can cancel their own appointment at least 24 hours before it starts.
+    // A doctor can cancel any appointment of their own that has not started yet (e.g. if they are sick).
     @Transactional
     public AppointmentDto cancel(Long id, User currentUser) {
         Appointment appointment = appointmentRepository.findWithDetailsById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Appointment with id " + id + " not found"));
 
-        if (!appointment.getPatient().getId().equals(currentUser.getId())) {
+        boolean isDoctor = currentUser.getRole() == Role.DOCTOR;
+        boolean owner = isDoctor
+                ? appointment.getDoctor().getUser().getId().equals(currentUser.getId())
+                : appointment.getPatient().getId().equals(currentUser.getId());
+        if (!owner) {
             throw new AccessDeniedException("You can only cancel your own appointments");
         }
         if (appointment.getStatus() != SCHEDULED) {
             throw new ConflictException("Only scheduled appointments can be cancelled");
         }
-        if (appointment.getStartTime().isBefore(LocalDateTime.now(clock).plus(MIN_CANCEL_NOTICE))) {
+
+        LocalDateTime now = LocalDateTime.now(clock);
+        if (isDoctor) {
+            if (!appointment.getStartTime().isAfter(now)) {
+                throw new ConflictException("Appointments that have already started cannot be cancelled");
+            }
+        } else if (appointment.getStartTime().isBefore(now.plus(MIN_CANCEL_NOTICE))) {
             throw new ConflictException("Appointments can only be cancelled at least 24 hours in advance");
         }
 
