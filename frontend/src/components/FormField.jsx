@@ -34,7 +34,7 @@ export default function FormField({ label, error, hint, type = 'text', ...inputP
             onClick={() => setShowPassword((value) => !value)}
             className="absolute inset-y-0 right-3 my-auto h-8 rounded-full px-3 text-xs font-semibold text-muted hover:bg-black/5"
           >
-            {showPassword ? 'Ascunde' : 'Arată'}
+            {showPassword ? 'Hide' : 'Show'}
           </button>
         )}
       </div>

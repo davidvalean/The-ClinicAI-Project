@@ -13,10 +13,10 @@ import { specialtyLabel } from '../utils/specialties'
 const CANCEL_NOTICE_HOURS = 24
 
 const STATUS = {
-  SCHEDULED: { label: 'Confirmată', style: 'bg-emerald-50 text-emerald-700 ring-emerald-200' },
-  PAST: { label: 'Încheiată', style: 'bg-gray-100 text-muted ring-black/10' },
-  COMPLETED: { label: 'Finalizată', style: 'bg-sky-50 text-sky-700 ring-sky-200' },
-  CANCELLED: { label: 'Anulată', style: 'bg-brand-50 text-brand-700 ring-brand-200' },
+  SCHEDULED: { label: 'Confirmed', style: 'bg-emerald-50 text-emerald-700 ring-emerald-200' },
+  PAST: { label: 'Past', style: 'bg-gray-100 text-muted ring-black/10' },
+  COMPLETED: { label: 'Completed', style: 'bg-sky-50 text-sky-700 ring-sky-200' },
+  CANCELLED: { label: 'Cancelled', style: 'bg-brand-50 text-brand-700 ring-brand-200' },
 }
 
 function isUpcoming(appointment) {
@@ -25,9 +25,9 @@ function isUpcoming(appointment) {
 
 function cancelErrorMessage(error) {
   if (error.response?.status === 409) {
-    return 'Programarea nu mai poate fi anulată (se poate anula doar cu cel puțin 24 de ore înainte).'
+    return 'The appointment can no longer be cancelled (it can only be cancelled at least 24 hours before).'
   }
-  return errorMessage(error, 'Nu am putut anula programarea. Încearcă din nou.')
+  return errorMessage(error, 'Could not cancel the appointment. Please try again.')
 }
 
 function AppointmentCard({ appointment, highlighted, onCancelled }) {
@@ -89,28 +89,28 @@ function AppointmentCard({ appointment, highlighted, onCancelled }) {
             </div>
           </div>
           <p className="mt-2 text-sm text-muted first-letter:uppercase">{formatLongDate(appointment.startTime)}</p>
-          {appointment.reason && <p className="mt-2 rounded-xl bg-canvas px-3 py-2 text-sm">„{appointment.reason}”</p>}
+          {appointment.reason && <p className="mt-2 rounded-xl bg-canvas px-3 py-2 text-sm">"{appointment.reason}"</p>}
         </div>
 
         {upcoming && (
           <div className="flex shrink-0 flex-col items-stretch gap-2 sm:w-48">
             {confirming ? (
               <>
-                <p className="text-center text-sm font-medium">Sigur anulezi?</p>
+                <p className="text-center text-sm font-medium">Cancel this appointment?</p>
                 <Button variant="danger" onClick={cancel} loading={cancelling}>
-                  Da, anulează
+                  Yes, cancel
                 </Button>
                 <Button variant="ghost" onClick={() => setConfirming(false)} disabled={cancelling}>
-                  Nu, păstrează
+                  No, keep it
                 </Button>
               </>
             ) : canCancel ? (
               <Button variant="danger" onClick={() => setConfirming(true)}>
-                <Icon name="close" className="h-4 w-4" /> Anulează
+                <Icon name="close" className="h-4 w-4" /> Cancel
               </Button>
             ) : (
               <p className="rounded-2xl bg-canvas px-3 py-2 text-center text-xs text-muted">
-                Mai sunt mai puțin de 24 de ore, programarea nu mai poate fi anulată online.
+                Less than 24 hours left, the appointment can no longer be cancelled online.
               </p>
             )}
           </div>
@@ -147,7 +147,7 @@ export default function MyAppointmentsPage() {
     api
       .get('/appointments/me')
       .then(({ data }) => !cancelled && setAppointments(data))
-      .catch((error) => !cancelled && setLoadError(errorMessage(error, 'Nu am putut încărca programările.')))
+      .catch((error) => !cancelled && setLoadError(errorMessage(error, 'Could not load your appointments.')))
     return () => {
       cancelled = true
     }
@@ -159,8 +159,8 @@ export default function MyAppointmentsPage() {
   }
 
   const header = (
-    <PageHeader eyebrow={`Bună, ${user?.firstName ?? ''}`} title="Programările mele">
-      Aici vezi programările tale viitoare și istoricul. Poți anula o programare cu cel puțin 24 de ore înainte.
+    <PageHeader eyebrow={`Hi, ${user?.firstName ?? ''}`} title="My appointments">
+      Here you see your upcoming appointments and your history. You can cancel an appointment at least 24 hours before.
     </PageHeader>
   )
 
@@ -177,7 +177,7 @@ export default function MyAppointmentsPage() {
     return (
       <div className="pb-10">
         {header}
-        <LoadingBlock text="Se încarcă programările..." />
+        <LoadingBlock text="Loading your appointments..." />
       </div>
     )
   }
@@ -188,8 +188,8 @@ export default function MyAppointmentsPage() {
   const shown = tab === 'upcoming' ? upcoming : history
 
   const tabs = [
-    { key: 'upcoming', label: 'Viitoare', count: upcoming.length },
-    { key: 'history', label: 'Istoric', count: history.length },
+    { key: 'upcoming', label: 'Upcoming', count: upcoming.length },
+    { key: 'history', label: 'History', count: history.length },
   ]
 
   return (
@@ -197,18 +197,18 @@ export default function MyAppointmentsPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         {header}
         <ButtonLink to="/medici" className="shrink-0">
-          <Icon name="plus" className="h-4 w-4" /> Programare nouă
+          <Icon name="plus" className="h-4 w-4" /> New appointment
         </ButtonLink>
       </div>
 
       {notice === 'booked' && (
         <div className="mb-6">
-          <Alert type="success">Programarea a fost confirmată. O găsești mai jos, marcată cu verde.</Alert>
+          <Alert type="success">Your appointment is confirmed. You can find it below, marked in green.</Alert>
         </div>
       )}
       {notice === 'cancelled' && (
         <div className="mb-6">
-          <Alert type="info">Programarea a fost anulată, iar ora a devenit liberă pentru alți pacienți.</Alert>
+          <Alert type="info">The appointment was cancelled and the time is now free for other patients.</Alert>
         </div>
       )}
 
@@ -232,21 +232,21 @@ export default function MyAppointmentsPage() {
       {shown.length === 0 ? (
         tab === 'upcoming' ? (
           <EmptyState
-            title="Nu ai programări viitoare"
+            title="You have no upcoming appointments"
             action={
               <div className="flex flex-col gap-3 sm:flex-row">
-                <ButtonLink to="/medici">Alege un medic</ButtonLink>
+                <ButtonLink to="/medici">Choose a doctor</ButtonLink>
                 <ButtonLink to="/asistent" variant="secondary">
-                  <Icon name="sparkle" className="h-4 w-4 text-brand-600" /> Întreabă asistentul
+                  <Icon name="sparkle" className="h-4 w-4 text-brand-600" /> Ask the assistant
                 </ButtonLink>
               </div>
             }
           >
-            Nu știi la ce specialist să mergi? Asistentul AI îți poate recomanda o specialitate.
+            Not sure which specialist to see? The AI assistant can recommend a specialty.
           </EmptyState>
         ) : (
-          <EmptyState icon="clock" title="Istoricul este gol">
-            Aici vor apărea programările trecute și cele anulate.
+          <EmptyState icon="clock" title="Your history is empty">
+            Past and cancelled appointments will show up here.
           </EmptyState>
         )
       ) : (

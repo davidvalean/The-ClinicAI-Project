@@ -31,9 +31,9 @@ function HeroCard({ to, title, className, fullBleed = false, light = false, chil
 }
 
 const STEPS = [
-  { icon: 'chat', title: 'Descrie ce simți', text: 'Scrie-i asistentului AI simptomele, cu cuvintele tale.' },
-  { icon: 'sparkle', title: 'Primești o recomandare', text: 'Asistentul îți spune la ce specialitate să mergi. Nu pune diagnostice.' },
-  { icon: 'calendar', title: 'Te programezi', text: 'Alegi un medic și o oră liberă din următoarele zile.' },
+  { icon: 'chat', title: 'Describe how you feel', text: 'Tell the AI assistant your symptoms, in your own words.' },
+  { icon: 'sparkle', title: 'Get a recommendation', text: 'The assistant tells you which specialty to see. It does not diagnose.' },
+  { icon: 'calendar', title: 'Book an appointment', text: 'Pick a doctor and a free time in the next few days.' },
 ]
 
 export default function HomePage() {
@@ -64,16 +64,16 @@ export default function HomePage() {
     <div className="space-y-20">
       {/* hero cards: horizontal scroll on phones, 4 columns on large screens */}
       <section className="-mx-3 flex snap-x scroll-px-3 gap-4 overflow-x-auto px-3 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 xl:grid-cols-4">
-        <HeroCard to="/asistent" title="Asistentul AI te îndrumă spre medicul potrivit" className="bg-brand-600">
+        <HeroCard to="/asistent" title="The AI assistant points you to the right doctor" className="bg-brand-600">
           <ChatIllustration />
         </HeroCard>
-        <HeroCard to="/medici" title="Medici cu experiență, aproape de tine" className="bg-brand-50" fullBleed>
+        <HeroCard to="/medici" title="Experienced doctors, close to you" className="bg-brand-50" fullBleed>
           <DoctorAvatar seed={heroDoctor?.id ?? 3} firstName={heroDoctor?.firstName ?? 'Maria'} className="h-full w-full" rounded="" cover />
         </HeroCard>
-        <HeroCard to="/medici" title="Programează-te online în două minute" className="bg-sky-50" light>
+        <HeroCard to="/medici" title="Book online in two minutes" className="bg-sky-50" light>
           <CalendarIllustration />
         </HeroCard>
-        <HeroCard to="/specialitati" title="Opt specialități într-un singur loc" className="bg-teal-50" light>
+        <HeroCard to="/specialitati" title="Eight specialties in one place" className="bg-teal-50" light>
           <PulseIllustration />
         </HeroCard>
       </section>
@@ -82,26 +82,26 @@ export default function HomePage() {
       <section className="grid gap-4 rounded-[2rem] bg-white p-6 shadow-sm ring-1 ring-black/5 sm:p-10 lg:grid-cols-[1.3fr_1fr] lg:items-center">
         <div>
           <h1 className="font-display text-3xl sm:text-5xl">
-            Sănătatea ta, <span className="text-brand-600">pe programul tău.</span>
+            Your health, <span className="text-brand-600">on your schedule.</span>
           </h1>
           <p className="mt-4 max-w-xl text-lg text-muted">
-            Găsește medicul potrivit, vezi orele libere și fă-ți programarea fără telefoane. Nu știi la ce specialist să mergi? Întreabă
-            asistentul nostru AI.
+            Find the right doctor, see the free times and book without phone calls. Not sure which specialist to see? Ask
+            our AI assistant.
           </p>
         </div>
         <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
           <ButtonLink to="/medici" className="py-4 text-base">
-            <Icon name="calendar" /> Fă o programare
+            <Icon name="calendar" /> Book an appointment
           </ButtonLink>
           <ButtonLink to="/asistent" variant="secondary" className="py-4 text-base">
-            <Icon name="sparkle" className="h-5 w-5 text-brand-600" /> Întreabă asistentul AI
+            <Icon name="sparkle" className="h-5 w-5 text-brand-600" /> Ask the AI assistant
           </ButtonLink>
         </div>
       </section>
 
       {/* how it works */}
       <section>
-        <h2 className="mb-8 font-display text-3xl">Cum funcționează</h2>
+        <h2 className="mb-8 font-display text-3xl">How it works</h2>
         <ol className="grid gap-4 md:grid-cols-3">
           {STEPS.map((step, index) => (
             <li key={step.title} className="rounded-3xl bg-white p-7 shadow-sm ring-1 ring-black/5">
@@ -121,9 +121,9 @@ export default function HomePage() {
       {/* specialties */}
       <section>
         <div className="mb-8 flex items-end justify-between gap-4">
-          <h2 className="font-display text-3xl">Specialități</h2>
+          <h2 className="font-display text-3xl">Specialties</h2>
           <Link to="/specialitati" className="flex items-center gap-1 font-semibold text-brand-600 hover:text-brand-700">
-            Toate <Icon name="arrow" className="h-4 w-4" />
+            All <Icon name="arrow" className="h-4 w-4" />
           </Link>
         </div>
         {loading ? (
@@ -143,7 +143,7 @@ export default function HomePage() {
                 </span>
                 <h3 className="font-semibold">{specialtyLabel(specialty.name)}</h3>
                 <p className="text-sm text-muted">
-                  {doctorsPerSpecialty[specialty.id] ?? 0} {doctorsPerSpecialty[specialty.id] === 1 ? 'medic' : 'medici'}
+                  {doctorsPerSpecialty[specialty.id] ?? 0} {doctorsPerSpecialty[specialty.id] === 1 ? 'doctor' : 'doctors'}
                 </p>
               </Link>
             ))}
@@ -155,9 +155,9 @@ export default function HomePage() {
       {featuredDoctors.length > 0 && (
         <section>
           <div className="mb-8 flex items-end justify-between gap-4">
-            <h2 className="font-display text-3xl">Medicii noștri</h2>
+            <h2 className="font-display text-3xl">Our doctors</h2>
             <Link to="/medici" className="flex items-center gap-1 font-semibold text-brand-600 hover:text-brand-700">
-              Toți medicii <Icon name="arrow" className="h-4 w-4" />
+              All doctors <Icon name="arrow" className="h-4 w-4" />
             </Link>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -186,14 +186,14 @@ export default function HomePage() {
           <Icon name="shield" className="h-7 w-7" />
         </span>
         <div className="flex-1">
-          <h2 className="font-display text-2xl">Asistentul AI te orientează, medicul te consultă</h2>
+          <h2 className="font-display text-2xl">The AI assistant guides you, the doctor examines you</h2>
           <p className="mt-2 text-white/85">
-            Asistentul îți recomandă o specialitate, nu pune diagnostice. La durere în piept, dificultăți de respirație sau pierderea
-            cunoștinței, sună imediat la 112.
+            The assistant recommends a specialty, it does not diagnose. For chest pain, difficulty breathing or loss of
+            consciousness, call 112 immediately.
           </p>
         </div>
         <ButtonLink to="/asistent" variant="secondary" className="shrink-0">
-          Încearcă asistentul
+          Try the assistant
         </ButtonLink>
       </section>
     </div>

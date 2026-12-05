@@ -9,8 +9,8 @@ import { validateLogin } from '../utils/validation'
 
 // Accounts created by the backend's DataSeeder; shown only while developing (npm run dev).
 const TEST_ACCOUNTS = [
-  { label: 'Pacient', email: 'pacient@clinic.ro', password: 'Pacient123!' },
-  { label: 'Medic', email: 'andrei.popescu@clinic.ro', password: 'Doctor123!' },
+  { label: 'Patient', email: 'pacient@clinic.ro', password: 'Pacient123!' },
+  { label: 'Doctor', email: 'andrei.popescu@clinic.ro', password: 'Doctor123!' },
   { label: 'Admin', email: 'admin@clinic.ro', password: 'Admin123!' },
 ]
 
@@ -49,28 +49,28 @@ export default function LoginPage() {
       const loggedIn = await login(form.email.trim(), form.password)
       navigate(redirectTo ?? homePathFor(loggedIn), { replace: true })
     } catch (error) {
-      setServerError(error.response?.status === 401 ? 'Email sau parolă greșită.' : errorMessage(error))
+      setServerError(error.response?.status === 401 ? 'Wrong email or password.' : errorMessage(error))
       setSubmitting(false)
     }
   }
 
   return (
-    <AuthLayout title="Intră în cont" subtitle="Folosește adresa de email și parola contului tău.">
+    <AuthLayout title="Sign in" subtitle="Use the email address and password of your account.">
       <form onSubmit={handleSubmit} noValidate className="space-y-5">
-        {redirectTo && !serverError && <Alert type="info">Intră în cont ca să continui.</Alert>}
+        {redirectTo && !serverError && <Alert type="info">Sign in to continue.</Alert>}
         {serverError && <Alert>{serverError}</Alert>}
 
         <FormField
           label="Email"
           type="email"
           autoComplete="email"
-          placeholder="nume@exemplu.ro"
+          placeholder="name@example.com"
           value={form.email}
           onChange={update('email')}
           error={errors.email}
         />
         <FormField
-          label="Parolă"
+          label="Password"
           type="password"
           autoComplete="current-password"
           value={form.password}
@@ -79,20 +79,20 @@ export default function LoginPage() {
         />
 
         <Button type="submit" loading={submitting} className="w-full py-3.5 text-base">
-          Intră în cont
+          Sign in
         </Button>
 
         <p className="text-center text-sm text-muted">
-          Nu ai cont?{' '}
+          Don't have an account?{' '}
           <Link to="/inregistrare" state={location.state} className="font-semibold text-brand-600 hover:text-brand-700">
-            Creează un cont nou
+            Create a new account
           </Link>
         </p>
       </form>
 
       {import.meta.env.DEV && (
         <div className="mt-10 rounded-2xl bg-canvas p-4 text-sm">
-          <p className="mb-2 font-semibold">Conturi de test (doar în dezvoltare)</p>
+          <p className="mb-2 font-semibold">Test accounts (development only)</p>
           <div className="flex flex-wrap gap-2">
             {TEST_ACCOUNTS.map((account) => (
               <button

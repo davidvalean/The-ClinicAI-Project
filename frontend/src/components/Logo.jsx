@@ -13,7 +13,7 @@ export function LogoMark({ className = 'h-10 w-10' }) {
 
 export default function Logo({ compact = false }) {
   return (
-    <Link to="/" className="flex items-center gap-3" aria-label="ClinicAI - pagina principală">
+    <Link to="/" className="flex items-center gap-3" aria-label="ClinicAI - home page">
       <LogoMark />
       {!compact && (
         <span className="leading-tight">
@@ -21,7 +21,7 @@ export default function Logo({ compact = false }) {
             Clinic<span className="text-brand-600">AI</span>
           </span>
           <span className="block text-[11px] uppercase tracking-[0.18em] text-muted">
-            Clinică medicală
+            Medical clinic
           </span>
         </span>
       )}

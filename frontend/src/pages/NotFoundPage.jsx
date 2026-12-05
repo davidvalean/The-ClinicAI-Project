@@ -2,8 +2,8 @@ import { ButtonLink, EmptyState } from '../components/ui'
 
 export default function NotFoundPage() {
   return (
-    <EmptyState icon="alert" title="Pagina nu există" action={<ButtonLink to="/">Înapoi la pagina principală</ButtonLink>}>
-      Linkul poate fi greșit sau pagina a fost mutată.
+    <EmptyState icon="alert" title="Page not found" action={<ButtonLink to="/">Back to the home page</ButtonLink>}>
+      The link may be wrong or the page has been moved.
     </EmptyState>
   )
 }
