@@ -25,6 +25,9 @@ and ask an AI assistant which specialist they need.
 - The API base URL comes from `VITE_API_URL` (default http://localhost:8080).
 - AI assistant: the disclaimer is always visible; if a reply has `urgent: true`, show a red
   "Sunați la 112" banner and no booking buttons.
+- `POST /api/ai/chat` answers 429 when the patient has sent 20 messages today: show the error
+  message and keep the chat history visible. Emergency messages are always answered (the backend
+  replies itself with `urgent: true`, without the model).
 - Look and feel: clean white layout, large rounded cards, one red accent colour, the ClinicAI logo
   from `src/components/Logo.jsx`. Do not copy the name, logo or photos of any real clinic.
   Doctor pictures are the generated SVG avatars from `src/components/DoctorAvatar.jsx`.

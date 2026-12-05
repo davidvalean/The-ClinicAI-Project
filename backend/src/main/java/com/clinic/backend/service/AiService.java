@@ -8,6 +8,7 @@ import com.clinic.backend.entity.ChatRole;
 import com.clinic.backend.entity.Specialty;
 import com.clinic.backend.entity.User;
 import com.clinic.backend.exception.AiUnavailableException;
+import com.clinic.backend.exception.DailyLimitExceededException;
 import com.clinic.backend.repository.ChatMessageRepository;
 import com.clinic.backend.repository.SpecialtyRepository;
 import lombok.RequiredArgsConstructor;
@@ -19,6 +20,7 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -37,10 +39,16 @@ public class AiService {
             "I could not fully understand your situation. Please describe your symptoms in more detail "
                     + "(what you feel, since when and how strong it is).";
 
+    // Sent when the backend itself finds signs of an emergency in the patient's message.
+    static final String EMERGENCY_MESSAGE =
+            "Your message describes signs of a medical emergency. Call 112 now or go to the nearest "
+                    + "emergency room. Do not wait for an appointment.";
+
     private final LlmClient llmClient;
     private final ChatMessageRepository chatMessageRepository;
     private final SpecialtyRepository specialtyRepository;
     private final AiProperties properties;
+    private final EmergencyDetectionService emergencyDetectionService;
     private final Clock clock;
 
     // Not injected: a plain mapper is enough to read the model's small JSON reply.
@@ -50,6 +58,18 @@ public class AiService {
     // If the model call fails, nothing is saved, so the patient can simply try again.
     public ChatMessageDto chat(String userText, User user) {
         String text = userText.trim();
+
+        // Safety net, independent of the model: if the message itself shows signs of an emergency,
+        // the patient is told to call 112 right away. The model is not asked, so this also works
+        // when the AI is down or the daily limit has been reached.
+        List<String> emergencySigns = emergencyDetectionService.findEmergencySigns(text);
+        if (!emergencySigns.isEmpty()) {
+            log.info("Emergency signs found in a message of user {}: {}", user.getId(), emergencySigns);
+            return save(user, text, EMERGENCY_MESSAGE, null, true);
+        }
+
+        checkDailyLimit(user);
+
         Map<Long, Specialty> specialties = specialtyRepository.findAll().stream()
                 .collect(Collectors.toMap(Specialty::getId, Function.identity()));
 
@@ -65,14 +85,8 @@ public class AiService {
                 ? FALLBACK_MESSAGE
                 : truncate(result.message().trim());
 
-        LocalDateTime now = LocalDateTime.now(clock);
-        ChatMessage userMessage = message(user, ChatRole.USER, text, null, false, now);
         // An urgent case gets no specialty: the patient must call 112, not book an appointment.
-        ChatMessage assistantMessage = message(user, ChatRole.ASSISTANT, reply,
-                urgent ? null : recommended, urgent, now.plusNanos(1_000));
-        chatMessageRepository.saveAll(List.of(userMessage, assistantMessage));
-
-        return ChatMessageDto.from(assistantMessage);
+        return save(user, text, reply, urgent ? null : recommended, urgent);
     }
 
     @Transactional(readOnly = true)
@@ -83,6 +97,32 @@ public class AiService {
     }
 
     // ---------- helpers ----------
+
+    // Saves the patient's message and the assistant's reply, and returns the reply.
+    private ChatMessageDto save(User user, String text, String reply, Specialty recommended, boolean urgent) {
+        LocalDateTime now = LocalDateTime.now(clock);
+        ChatMessage userMessage = message(user, ChatRole.USER, text, null, false, now);
+        ChatMessage assistantMessage = message(user, ChatRole.ASSISTANT, reply, recommended, urgent,
+                now.plusNanos(1_000));
+        chatMessageRepository.saveAll(List.of(userMessage, assistantMessage));
+        return ChatMessageDto.from(assistantMessage);
+    }
+
+    // Each call to the model costs money, so a patient can send at most ai.daily-message-limit
+    // messages per calendar day. Checked before the model is called.
+    private void checkDailyLimit(User user) {
+        int limit = properties.dailyMessageLimit();
+        if (limit <= 0) {
+            return;
+        }
+        LocalDateTime startOfDay = LocalDate.now(clock).atStartOfDay();
+        long sentToday = chatMessageRepository.countByUserIdAndRoleAndCreatedAtGreaterThanEqual(
+                user.getId(), ChatRole.USER, startOfDay);
+        if (sentToday >= limit) {
+            throw new DailyLimitExceededException("You have reached the limit of " + limit
+                    + " messages per day for the AI assistant. Please try again tomorrow.");
+        }
+    }
 
     // System prompt + the last few messages of the conversation + the new message.
     private List<LlmClient.Message> buildPrompt(String text, User user, Collection<Specialty> specialties) {
