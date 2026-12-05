@@ -69,8 +69,11 @@ class JwtSecurityTest {
     @Test
     void tamperedTokenGives401() throws Exception {
         String token = loginAsSeededPatient();
-        // Changing the last character breaks the signature.
-        String tampered = token.substring(0, token.length() - 1) + (token.endsWith("A") ? "B" : "A");
+        // Change the first character of the signature (the part after the last dot). Not the last
+        // character: in base64 its lowest bits are unused, so "A" -> "B" there can keep the same signature.
+        int signatureStart = token.lastIndexOf('.') + 1;
+        char first = token.charAt(signatureStart);
+        String tampered = token.substring(0, signatureStart) + (first == 'A' ? 'Q' : 'A') + token.substring(signatureStart + 1);
 
         mockMvc.perform(get("/api/appointments/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + tampered))
                 .andExpect(status().isUnauthorized());
