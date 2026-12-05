@@ -1,0 +1,36 @@
+@import "tailwindcss";
+
+/* Design tokens: one red accent ("brand") on a clean white layout. */
+@theme {
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Georgia", "Times New Roman", serif;
+
+  --color-brand-50: #fef2f3;
+  --color-brand-100: #fde3e6;
+  --color-brand-200: #fbccd2;
+  --color-brand-300: #f7a1ac;
+  --color-brand-400: #f06c7e;
+  --color-brand-500: #e53e55;
+  --color-brand-600: #d62839;
+  --color-brand-700: #b01d2f;
+  --color-brand-800: #931b2c;
+  --color-brand-900: #7d1b2b;
+
+  --color-ink: #1f2430;
+  --color-muted: #5b6272;
+  --color-canvas: #f4f5f7;
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-canvas font-sans text-ink antialiased;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand-600;
+  }
+}
