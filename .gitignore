@@ -14,3 +14,8 @@ frontend/dist/
 # OS
 .DS_Store
 Thumbs.db
+
+#Claude
+CLAUDE.md
+docs/use-case-diagram.md
+docs/use-case-diagram.puml
