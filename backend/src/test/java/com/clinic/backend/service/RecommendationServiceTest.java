@@ -1,5 +1,7 @@
 package com.clinic.backend.service;
 
+import com.clinic.backend.dto.DoctorDto;
+import com.clinic.backend.dto.DoctorRating;
 import com.clinic.backend.dto.RecommendedDoctorDto;
 import com.clinic.backend.dto.TimeSlotDto;
 import com.clinic.backend.entity.Doctor;
@@ -20,6 +22,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -46,6 +49,8 @@ class RecommendationServiceTest {
     private SpecialtyRepository specialtyRepository;
     @Mock
     private AppointmentService appointmentService;
+    @Mock
+    private ReviewService reviewService;
 
     private RecommendationService service;
 
@@ -56,7 +61,7 @@ class RecommendationServiceTest {
     @BeforeEach
     void setUp() {
         Clock fixedClock = Clock.fixed(TODAY.atTime(8, 0).atZone(ZONE).toInstant(), ZONE);
-        service = new RecommendationService(doctorRepository, specialtyRepository, appointmentService, fixedClock);
+        service = new RecommendationService(doctorRepository, specialtyRepository, appointmentService, reviewService, fixedClock);
 
         Specialty specialty = new Specialty(SPECIALTY_ID, "Cardiology", null);
         freeInThreeDays = doctor(1L, specialty);
@@ -66,6 +71,9 @@ class RecommendationServiceTest {
         lenient().when(specialtyRepository.existsById(SPECIALTY_ID)).thenReturn(true);
         lenient().when(doctorRepository.findBySpecialtyId(eq(SPECIALTY_ID), any(Sort.class)))
                 .thenReturn(List.of(freeInThreeDays, freeToday, neverFree));
+
+        // By default nobody has reviews (the order then depends only on the first free slot).
+        lenient().when(reviewService.ratingsFor(any())).thenReturn(Map.of());
 
         // By default nobody has free slots; each test below opens some.
         lenient().when(appointmentService.findFreeSlots(anyLong(), any(LocalDate.class))).thenReturn(List.of());
@@ -118,6 +126,74 @@ class RecommendationServiceTest {
         assertThat(service.findAvailableDoctors(SPECIALTY_ID, 500)).hasSize(2);
     }
 
+    // ---------- order by rating ----------
+    // Doctor 2 is free today, doctor 1 only in three days.
+
+    @Test
+    void doctorWithAShownRatingComesBeforeUnratedDoctorsEvenWithALaterSlot() {
+        when(reviewService.ratingsFor(any())).thenReturn(Map.of(1L, new DoctorRating(3.1, 3)));
+
+        List<RecommendedDoctorDto> result = service.findAvailableDoctors(SPECIALTY_ID, null);
+
+        assertThat(result).extracting(d -> d.doctor().id()).containsExactly(1L, 2L);
+        assertThat(result.get(0).doctor().averageRating()).isEqualTo(3.1);
+        assertThat(result.get(1).doctor().averageRating()).isNull();
+        assertThat(result.get(1).doctor().reviewCount()).isZero();
+    }
+
+    @Test
+    void ratedDoctorsAreOrderedByAverageDescending() {
+        when(reviewService.ratingsFor(any())).thenReturn(Map.of(
+                1L, new DoctorRating(4.8, 3),
+                2L, new DoctorRating(4.2, 10)));
+
+        assertThat(service.findAvailableDoctors(SPECIALTY_ID, null))
+                .extracting(d -> d.doctor().id()).containsExactly(1L, 2L);
+    }
+
+    @Test
+    void sameAverageIsBrokenByTheEarliestFreeSlot() {
+        when(reviewService.ratingsFor(any())).thenReturn(Map.of(
+                1L, new DoctorRating(4.5, 8),
+                2L, new DoctorRating(4.5, 3)));
+
+        assertThat(service.findAvailableDoctors(SPECIALTY_ID, null))
+                .extracting(d -> d.doctor().id()).containsExactly(2L, 1L);
+    }
+
+    @Test
+    void doctorWithTooFewReviewsCountsAsUnrated() {
+        // Two reviews of 5 stars do not show an average, so they do not move the doctor up.
+        when(reviewService.ratingsFor(any())).thenReturn(Map.of(1L, new DoctorRating(null, 2)));
+
+        List<RecommendedDoctorDto> result = service.findAvailableDoctors(SPECIALTY_ID, null);
+
+        assertThat(result).extracting(d -> d.doctor().id()).containsExactly(2L, 1L);
+        assertThat(result.get(1).doctor().reviewCount()).isEqualTo(2);
+    }
+
+    @Test
+    void ratingIsAppliedBeforeTheLimit() {
+        when(reviewService.ratingsFor(any())).thenReturn(Map.of(1L, new DoctorRating(4.0, 3)));
+
+        assertThat(service.findAvailableDoctors(SPECIALTY_ID, 1))
+                .extracting(d -> d.doctor().id()).containsExactly(1L);
+    }
+
+    @Test
+    void orderIsDeterministicWhenRatingAndFirstSlotAreEqual() {
+        TimeSlotDto slot = new TimeSlotDto(TODAY.atTime(9, 0), TODAY.atTime(9, 30));
+        RecommendedDoctorDto a = recommended(4L, new DoctorRating(4.5, 3), slot);
+        RecommendedDoctorDto b = recommended(9L, new DoctorRating(4.5, 6), slot);
+        RecommendedDoctorDto c = recommended(6L, DoctorRating.NONE, slot);
+        RecommendedDoctorDto d = recommended(5L, DoctorRating.NONE, slot);
+
+        List<RecommendedDoctorDto> sorted = java.util.stream.Stream.of(b, d, a, c)
+                .sorted(RecommendationService.RECOMMENDATION_ORDER).toList();
+
+        assertThat(sorted).extracting(r -> r.doctor().id()).containsExactly(4L, 9L, 5L, 6L);
+    }
+
     @Test
     void unknownSpecialtyGives404() {
         when(specialtyRepository.existsById(99L)).thenReturn(false);
@@ -132,6 +208,11 @@ class RecommendationServiceTest {
         return java.util.stream.IntStream.range(0, count)
                 .mapToObj(i -> new TimeSlotDto(start.plusMinutes(30L * i), start.plusMinutes(30L * (i + 1))))
                 .toList();
+    }
+
+    private static RecommendedDoctorDto recommended(Long id, DoctorRating rating, TimeSlotDto firstSlot) {
+        Doctor doctor = doctor(id, new Specialty(SPECIALTY_ID, "Cardiology", null));
+        return new RecommendedDoctorDto(DoctorDto.from(doctor, rating), List.of(firstSlot));
     }
 
     private static Doctor doctor(Long id, Specialty specialty) {

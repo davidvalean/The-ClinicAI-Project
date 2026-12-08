@@ -3,10 +3,12 @@ import { Link, useSearchParams } from 'react-router'
 import { api, errorMessage } from '../api/client'
 import DoctorAvatar from '../components/DoctorAvatar'
 import Icon from '../components/Icon'
+import RatingStars from '../components/RatingStars'
 import { Alert, Button, ButtonLink, EmptyState, LoadingBlock, PageHeader } from '../components/ui'
 import { specialtyLabel } from '../utils/specialties'
 
 // Owner: Stefan (B). Doctors list (GET /api/doctors?specialtyId=) with a specialty filter and a name search.
+// Each card shows the rating (averageRating, reviewCount); the list keeps the order sent by the backend.
 // The selected specialty lives in the URL (?specialitate=3), so links from other pages open it filtered.
 
 function FilterChip({ active, onClick, children }) {
@@ -33,6 +35,7 @@ function DoctorCard({ doctor }) {
         <div className="px-5 pt-5">
           <h2 className="text-lg font-semibold group-hover:text-brand-600">{name}</h2>
           <p className="text-sm font-medium text-brand-600">{specialtyLabel(doctor.specialtyName)}</p>
+          <RatingStars averageRating={doctor.averageRating} reviewCount={doctor.reviewCount} className="mt-1.5" />
         </div>
       </Link>
       <p className="line-clamp-3 flex-1 px-5 pt-2 text-sm text-muted">{doctor.bio || 'No description yet.'}</p>

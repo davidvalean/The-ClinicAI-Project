@@ -13,6 +13,7 @@ import com.clinic.backend.exception.InvalidRequestException;
 import com.clinic.backend.exception.ResourceNotFoundException;
 import com.clinic.backend.repository.AppointmentRepository;
 import com.clinic.backend.repository.DoctorRepository;
+import com.clinic.backend.repository.ReviewRepository;
 import com.clinic.backend.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -27,6 +28,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Stream;
 
 import static com.clinic.backend.entity.AppointmentStatus.CANCELLED;
@@ -41,6 +43,7 @@ public class AppointmentService {
     private final AppointmentRepository appointmentRepository;
     private final DoctorRepository doctorRepository;
     private final UserRepository userRepository;
+    private final ReviewRepository reviewRepository;
     // Injected instead of calling LocalDateTime.now() directly, so tests can fix "now".
     private final Clock clock;
 
@@ -127,7 +130,11 @@ public class AppointmentService {
                 .filter(a -> a.getStartTime().isBefore(now))
                 .sorted(byStart.reversed());
 
-        return Stream.concat(upcoming, past).map(AppointmentDto::from).toList();
+        // One query for all the reviews of the patient, instead of one per appointment.
+        Set<Long> reviewedIds = reviewRepository.findReviewedAppointmentIds(patientId);
+        return Stream.concat(upcoming, past)
+                .map(a -> AppointmentDto.from(a, reviewedIds.contains(a.getId())))
+                .toList();
     }
 
     // A patient can cancel their own appointment at least 24 hours before it starts.

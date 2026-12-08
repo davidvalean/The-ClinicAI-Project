@@ -45,6 +45,11 @@ export function dateParts(value) {
   }
 }
 
+// "3 decembrie 2026" (Romanian, used by the reviews)
+export function formatDateRo(value) {
+  return parseDateTime(value).toLocaleDateString('ro-RO', { day: 'numeric', month: 'long', year: 'numeric' })
+}
+
 // "09:00:00" -> "09:00"
 export function shortTime(localTime) {
   return String(localTime ?? '').slice(0, 5)

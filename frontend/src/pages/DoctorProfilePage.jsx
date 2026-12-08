@@ -2,13 +2,17 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { api, errorMessage } from '../api/client'
 import DoctorAvatar from '../components/DoctorAvatar'
+import DoctorReviews from '../components/DoctorReviews'
 import Icon from '../components/Icon'
+import RatingStars from '../components/RatingStars'
 import { ButtonLink, Card, EmptyState, LoadingBlock } from '../components/ui'
 import { useAuth } from '../context/auth'
 import { shortTime } from '../utils/dates'
+import { formatRating } from '../utils/ratings'
 import { specialtyLabel } from '../utils/specialties'
 
-// Owner: Stefan (B). Public profile of one doctor with the weekly schedule (GET /api/doctors/{id}).
+// Owner: Stefan (B). Public profile of one doctor with the weekly schedule (GET /api/doctors/{id}),
+// the average rating and the reviews (GET /api/doctors/{id}/reviews, see DoctorReviews).
 
 const WEEK = [
   ['MONDAY', 'Monday'],
@@ -89,6 +93,9 @@ export default function DoctorProfilePage() {
                 {specialtyLabel(doctor.specialtyName)}
               </Link>
               <h1 className="font-display text-3xl sm:text-4xl">{name}</h1>
+              <a href="#recenzii" className="mt-3 w-fit rounded-lg hover:opacity-80">
+                <RatingStars averageRating={doctor.averageRating} reviewCount={doctor.reviewCount} size="lg" />
+              </a>
               <p className="mt-3 flex items-center gap-2 text-sm text-muted">
                 <Icon name="clock" className="h-4 w-4" />
                 {workingDays > 0 ? `Sees patients ${workingDays} ${workingDays === 1 ? 'day' : 'days'} a week` : 'No working hours set yet'}
@@ -99,6 +106,25 @@ export default function DoctorProfilePage() {
           <Card className="sm:p-8">
             <h2 className="mb-3 text-lg font-semibold">About</h2>
             <p className="leading-relaxed whitespace-pre-line text-muted">{doctor.bio || 'This doctor has not added a description yet.'}</p>
+          </Card>
+
+          <Card className="scroll-mt-6 sm:p-8">
+            <section id="recenzii" aria-labelledby="recenzii-titlu">
+              <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+                <h2 id="recenzii-titlu" className="text-lg font-semibold">
+                  Recenzii
+                </h2>
+                {doctor.averageRating != null && (
+                  <p className="text-sm text-muted">
+                    <span className="font-display text-3xl text-ink">{formatRating(doctor.averageRating)}</span> / 5 · {doctor.reviewCount} recenzii
+                  </p>
+                )}
+              </div>
+              {doctor.averageRating == null && doctor.reviewCount > 0 && (
+                <p className="mb-4 rounded-2xl bg-canvas px-4 py-3 text-sm text-muted">Nota medie apare după cel puțin 3 recenzii.</p>
+              )}
+              <DoctorReviews doctorId={doctor.id} />
+            </section>
           </Card>
         </div>
 

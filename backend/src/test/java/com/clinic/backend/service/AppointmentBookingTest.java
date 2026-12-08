@@ -14,6 +14,7 @@ import com.clinic.backend.exception.InvalidRequestException;
 import com.clinic.backend.exception.ResourceNotFoundException;
 import com.clinic.backend.repository.AppointmentRepository;
 import com.clinic.backend.repository.DoctorRepository;
+import com.clinic.backend.repository.ReviewRepository;
 import com.clinic.backend.repository.UserRepository;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
@@ -71,6 +72,8 @@ class AppointmentBookingTest {
     @Mock
     private DoctorRepository doctorRepository;
     @Mock
+    private ReviewRepository reviewRepository;
+    @Mock
     private UserRepository userRepository;
 
     private AppointmentService service;
@@ -90,7 +93,7 @@ class AppointmentBookingTest {
     @BeforeEach
     void setUp() {
         Clock fixedClock = Clock.fixed(NOW.atZone(ZONE).toInstant(), ZONE);
-        service = new AppointmentService(appointmentRepository, doctorRepository, userRepository, fixedClock);
+        service = new AppointmentService(appointmentRepository, doctorRepository, userRepository, reviewRepository, fixedClock);
 
         patient = new User();
         patient.setId(1L);
