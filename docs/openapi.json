@@ -354,6 +354,37 @@
         }
       }
     },
+    "/api/appointments/{id}/ai-summary": {
+      "post": {
+        "tags": [
+          "doctor-appointment-controller"
+        ],
+        "operationId": "aiSummary",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiSummaryDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/ai/chat": {
       "post": {
         "tags": [
@@ -544,6 +575,40 @@
                   "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/TimeSlotDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/appointments/{id}/ai-chat": {
+      "get": {
+        "tags": [
+          "doctor-appointment-controller"
+        ],
+        "operationId": "aiChat",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ChatMessageDto"
                   }
                 }
               }
@@ -1090,6 +1155,37 @@
             "type": "string"
           },
           "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AiSummaryDto": {
+        "type": "object",
+        "properties": {
+          "severity": {
+            "type": "string",
+            "enum": [
+              "LOW",
+              "MEDIUM",
+              "HIGH",
+              "URGENT"
+            ]
+          },
+          "symptoms": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "summary": {
+            "type": "string"
+          },
+          "messageCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "generatedAt": {
             "type": "string",
             "format": "date-time"
           }
