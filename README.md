@@ -176,6 +176,12 @@ CLAUDE.md    rules for Claude Code sessions that work on the frontend
 ## Documentation
 
 - [Use case diagram](docs/use-case-diagram.md)
+- UML diagrams for draw.io (open them at https://app.diagrams.net, File > Open from device,
+  or with the draw.io plugin of IntelliJ or VS Code):
+  - [use-case-diagram.drawio](docs/use-case-diagram.drawio): actors and use cases
+  - [class-diagram.drawio](docs/class-diagram.drawio): two pages, the entities and the backend layers
+  - [deployment-diagram.drawio](docs/deployment-diagram.drawio): where each part runs
+    (browser, Vite dev server, JVM, PostgreSQL in Docker, Groq)
 - [API contract](docs/openapi.json)
 
 ## Git workflow
