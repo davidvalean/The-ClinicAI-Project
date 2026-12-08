@@ -4,6 +4,7 @@ import { api, errorMessage } from '../api/client'
 import DoctorAvatar from '../components/DoctorAvatar'
 import Icon from '../components/Icon'
 import { LogoMark } from '../components/Logo'
+import RatingStars from '../components/RatingStars'
 import { Alert, Button, Spinner } from '../components/ui'
 import { useAuth } from '../context/auth'
 import { dateParts, formatTime } from '../utils/dates'
@@ -50,6 +51,8 @@ function EmergencyBanner() {
 }
 
 // Doctors of the recommended specialty with their first free slots, each linking to the booking page.
+// They are shown in the order sent by the backend (best rated first), never re-sorted here.
+// Urgent replies never get here (see AssistantBubble): only the 112 banner, no doctors, no ratings.
 function RecommendedDoctors({ specialtyId, specialtyName }) {
   const [state, setState] = useState({ loading: true, doctors: [], error: '' })
 
@@ -95,6 +98,7 @@ function RecommendedDoctors({ specialtyId, specialtyName }) {
                   <span className="min-w-0">
                     <span className="block truncate font-semibold hover:text-brand-600">{name}</span>
                     <span className="block text-xs text-muted">{label}</span>
+                    <RatingStars averageRating={doctor.averageRating} reviewCount={doctor.reviewCount} className="mt-0.5" />
                   </span>
                 </Link>
                 <div className="flex flex-wrap gap-1.5">

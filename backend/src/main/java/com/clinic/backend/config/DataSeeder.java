@@ -3,11 +3,13 @@ package com.clinic.backend.config;
 import com.clinic.backend.entity.Appointment;
 import com.clinic.backend.entity.AppointmentStatus;
 import com.clinic.backend.entity.Doctor;
+import com.clinic.backend.entity.Review;
 import com.clinic.backend.entity.Role;
 import com.clinic.backend.entity.Specialty;
 import com.clinic.backend.entity.User;
 import com.clinic.backend.repository.AppointmentRepository;
 import com.clinic.backend.repository.DoctorRepository;
+import com.clinic.backend.repository.ReviewRepository;
 import com.clinic.backend.repository.SpecialtyRepository;
 import com.clinic.backend.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +24,9 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -44,6 +49,7 @@ import static java.time.DayOfWeek.WEDNESDAY;
 public class DataSeeder implements CommandLineRunner {
 
     private static final String DOCTOR_PASSWORD = "Doctor123!";
+    private static final String DEMO_PATIENT_PASSWORD = "Pacient123!";
 
     private static final List<DayOfWeek> ALL_WEEK = List.of(MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY);
     private static final List<DayOfWeek> MON_WED_FRI = List.of(MONDAY, WEDNESDAY, FRIDAY);
@@ -53,6 +59,7 @@ public class DataSeeder implements CommandLineRunner {
     private final DoctorRepository doctorRepository;
     private final UserRepository userRepository;
     private final AppointmentRepository appointmentRepository;
+    private final ReviewRepository reviewRepository;
     private final PasswordEncoder passwordEncoder;
     private final Clock clock;
 
@@ -64,6 +71,7 @@ public class DataSeeder implements CommandLineRunner {
         seedUser("Pacient", "Test", "pacient@clinic.ro", "Pacient123!", Role.PATIENT);
         seedDoctors();
         seedAppointments();
+        seedReviews();
     }
 
     private void seedSpecialties() {
@@ -142,6 +150,156 @@ public class DataSeeder implements CommandLineRunner {
                 appointment(patient, doctors, 4, -45, "13:30", COMPLETED, "Diabetes control"),
                 appointment(patient, doctors, 4, -2, "14:00", SCHEDULED, "Blood test review")
         ));
+    }
+
+    // Reviews for the demo, each on a COMPLETED appointment of an extra demo patient.
+    // The test patient (pacient@clinic.ro) gets no reviews, so their completed appointments
+    // still show the "Leave a review" button.
+    // Each doctor is checked separately: a doctor who already has reviews is skipped, so new demo
+    // reviews also reach an older database without duplicating the ones already there.
+    //
+    // First group (the integration tests rely on these exact numbers):
+    //   doctor 1: 3 reviews (4.3), doctor 2: 4 reviews (4.8), doctor 3: 2 reviews (no average yet).
+    // Dates are 4-13 days ago, so they come after the test patient's oldest appointment with the
+    // first doctor, and every entry has a different time of day, so two of them never share a slot.
+    //
+    // Second group (doctors 4-11, see moreDemoReviews): most doctors get an average, so the ranking is
+    // visible in every specialty; doctor 6 gets 12 reviews (more than one page of the public list),
+    // doctor 9 only 1 (not enough for an average) and doctor 12 none.
+    private void seedReviews() {
+        List<Doctor> doctors = doctorRepository.findAll(Sort.by("id"));
+        if (doctors.isEmpty()) {
+            return;
+        }
+        User ana = demoPatient("Ana", "Pavel");
+        User mihai = demoPatient("Mihai", "Radu");
+        User ioana = demoPatient("Ioana", "Vasile");
+        User george = demoPatient("George", "Enache");
+        List<User> patients = List.of(ana, mihai, ioana, george,
+                demoPatient("Elena", "Dobre"), demoPatient("Cristian", "Lungu"),
+                demoPatient("Andreea", "Matei"), demoPatient("Florin", "Toma"));
+
+        List<DemoReview> entries = new ArrayList<>(List.of(
+                new DemoReview(ana, 0, -12, "14:30", 5, "Very thorough consultation, explained everything clearly."),
+                new DemoReview(mihai, 0, -9, "15:00", 4, "Good doctor, but I waited about 20 minutes."),
+                new DemoReview(ioana, 0, -6, "15:30", 4, null),
+                new DemoReview(ana, 1, -13, "08:00", 5, "Kind, patient and very professional."),
+                new DemoReview(mihai, 1, -11, "08:30", 5, "She took the time to answer all my questions."),
+                new DemoReview(ioana, 1, -8, "12:00", 4, "Helpful advice about my treatment."),
+                new DemoReview(george, 1, -5, "12:30", 5, null),
+                new DemoReview(ana, 2, -7, "16:00", 5, "Quick diagnosis and the treatment worked."),
+                new DemoReview(george, 2, -4, "16:30", 3, "Correct, but the consultation felt rushed.")
+        ));
+        entries.addAll(moreDemoReviews(patients));
+
+        List<Appointment> appointments = new ArrayList<>();
+        List<Review> reviews = new ArrayList<>();
+        Map<Integer, Boolean> skipDoctor = new HashMap<>();
+        for (DemoReview entry : entries) {
+            // A doctor index that does not exist in this database, or a doctor who already has reviews.
+            boolean skip = skipDoctor.computeIfAbsent(entry.doctorIndex(), index ->
+                    index >= doctors.size() || reviewRepository.existsByDoctorId(doctors.get(index).getId()));
+            if (skip) {
+                continue;
+            }
+            Appointment appointment = appointment(entry.patient(), doctors, entry.doctorIndex(),
+                    entry.daysFromToday(), entry.time(), COMPLETED, "Consultation");
+            appointments.add(appointment);
+
+            Review review = new Review();
+            review.setAppointment(appointment);
+            review.setPatient(appointment.getPatient());
+            review.setDoctor(appointment.getDoctor());
+            review.setRating(entry.rating());
+            review.setComment(entry.comment());
+            review.setCreatedAt(appointment.getEndTime().plusHours(3));
+            reviews.add(review);
+        }
+        appointmentRepository.saveAll(appointments);
+        reviewRepository.saveAll(reviews);
+    }
+
+    // Doctors 4-11 (indexes 3-10). Appointments are 16 to 49 days ago, three days apart, so the dates
+    // of one doctor never collide even after moving off weekends. Each doctor uses a time of day the
+    // test patient's seeded appointments never use, so they cannot share a slot with those either.
+    private List<DemoReview> moreDemoReviews(List<User> patients) {
+        Map<Integer, List<DemoRating>> ratingsByDoctor = new LinkedHashMap<>();
+        // Radu Stan (Neurology): 4.8
+        ratingsByDoctor.put(3, List.of(
+                new DemoRating(5, "M-a ajutat enorm cu migrenele, după două luni de tratament nu mai am crize."),
+                new DemoRating(5, "Explică foarte clar și are răbdare cu întrebările."),
+                new DemoRating(4, "Medic foarte bun, dar programările se fac greu."),
+                new DemoRating(5, null)));
+        // Ioana Marin (Neurology): 3.7
+        ratingsByDoctor.put(4, List.of(
+                new DemoRating(4, "Consultație atentă, mi-a recomandat un plan de recuperare clar."),
+                new DemoRating(3, "Competentă, dar am așteptat aproape o oră."),
+                new DemoRating(4, null)));
+        // Mihai Georgescu (Pediatrics): 12 reviews, 4.6
+        ratingsByDoctor.put(5, List.of(
+                new DemoRating(5, "Copilul meu a plecat zâmbind de la consultație. Foarte blând cu cei mici."),
+                new DemoRating(5, "Ne-a răspuns la toate întrebările și ne-a dat sfaturi practice."),
+                new DemoRating(4, "Bun medic, sala de așteptare era însă aglomerată."),
+                new DemoRating(5, null),
+                new DemoRating(5, "Diagnostic rapid și corect, fetița s-a făcut bine în câteva zile."),
+                new DemoRating(4, "Recomand, deși consultația a fost cam scurtă."),
+                new DemoRating(5, "Cel mai bun pediatru la care am fost până acum."),
+                new DemoRating(3, "Corect, dar aș fi vrut mai multe explicații despre tratament."),
+                new DemoRating(5, null),
+                new DemoRating(4, "Atent și calm, copilul nu s-a speriat deloc."),
+                new DemoRating(5, "Ne-a sunat a doua zi să întrebe cum se simte băiatul. Rar întâlnești așa ceva."),
+                new DemoRating(5, "Profesionist și foarte cald cu copiii.")));
+        // Ana Stoica (Pediatrics): 5.0
+        ratingsByDoctor.put(6, List.of(
+                new DemoRating(5, "A găsit în sfârșit cauza alergiei fiului meu."),
+                new DemoRating(5, "Foarte bine pregătită și empatică."),
+                new DemoRating(5, null)));
+        // Vlad Constantin (Orthopedics): 4.3
+        ratingsByDoctor.put(7, List.of(
+                new DemoRating(4, "M-a pus pe picioare după o entorsă urâtă la fotbal."),
+                new DemoRating(5, "Explică exact ce exerciții să faci și de ce."),
+                new DemoRating(4, "Bun specialist, programul e cam încărcat."),
+                new DemoRating(4, null)));
+        // Cristina Munteanu (Ophthalmology): 1 review, not enough for an average
+        ratingsByDoctor.put(8, List.of(
+                new DemoRating(5, "Operația de cataractă a decurs perfect, văd din nou clar.")));
+        // Bogdan Florea (Internal Medicine): 4.0
+        ratingsByDoctor.put(9, List.of(
+                new DemoRating(4, "Îmi urmărește diabetul de un an, mereu atent la analize."),
+                new DemoRating(4, null),
+                new DemoRating(3, "Consultație corectă, dar destul de grăbită."),
+                new DemoRating(5, "Foarte bun la explicat tratamentul pe termen lung."),
+                new DemoRating(4, "Recomand.")));
+        // Laura Nistor (Internal Medicine): 4.7
+        ratingsByDoctor.put(10, List.of(
+                new DemoRating(5, "Mi-a făcut un plan de prevenție foarte bine pus la punct."),
+                new DemoRating(4, "Amabilă și atentă la detalii."),
+                new DemoRating(5, null)));
+        // Paul Rusu (ENT, index 11) has no reviews on purpose.
+
+        List<DemoReview> entries = new ArrayList<>();
+        ratingsByDoctor.forEach((doctorIndex, ratings) -> {
+            String time = doctorIndex % 2 == 0 ? "15:30" : "16:00";
+            for (int i = 0; i < ratings.size(); i++) {
+                User patient = patients.get((doctorIndex + i) % patients.size());
+                entries.add(new DemoReview(patient, doctorIndex, -16 - 3 * i, time,
+                        ratings.get(i).rating(), ratings.get(i).comment()));
+            }
+        });
+        return entries;
+    }
+
+    private record DemoReview(User patient, int doctorIndex, int daysFromToday, String time,
+                              int rating, String comment) {
+    }
+
+    private record DemoRating(int rating, String comment) {
+    }
+
+    private User demoPatient(String firstName, String lastName) {
+        String email = (firstName + "." + lastName).toLowerCase(Locale.ROOT) + "@clinic.ro";
+        seedUser(firstName, lastName, email, DEMO_PATIENT_PASSWORD, Role.PATIENT);
+        return userRepository.findByEmail(email).orElseThrow();
     }
 
     private Appointment appointment(User patient, List<Doctor> doctors, int doctorIndex, int daysFromToday,

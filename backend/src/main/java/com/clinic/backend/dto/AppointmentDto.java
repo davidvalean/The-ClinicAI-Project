@@ -16,10 +16,18 @@ public record AppointmentDto(
         LocalDateTime endTime,
         AppointmentStatus status,
         String reason,
-        LocalDateTime createdAt
+        LocalDateTime createdAt,
+        // True when the patient has already left a review for this appointment,
+        // so the frontend knows where to show the "Leave a review" button.
+        boolean reviewed
 ) {
 
+    // For appointments that cannot have a review yet (just booked or just cancelled).
     public static AppointmentDto from(Appointment appointment) {
+        return from(appointment, false);
+    }
+
+    public static AppointmentDto from(Appointment appointment, boolean reviewed) {
         Doctor doctor = appointment.getDoctor();
         return new AppointmentDto(
                 appointment.getId(),
@@ -31,7 +39,8 @@ public record AppointmentDto(
                 appointment.getEndTime(),
                 appointment.getStatus(),
                 appointment.getReason(),
-                appointment.getCreatedAt()
+                appointment.getCreatedAt(),
+                reviewed
         );
     }
 }

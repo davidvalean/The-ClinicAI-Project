@@ -1,6 +1,7 @@
 package com.clinic.backend.service;
 
 import com.clinic.backend.dto.DoctorDto;
+import com.clinic.backend.dto.DoctorRating;
 import com.clinic.backend.dto.RecommendedDoctorDto;
 import com.clinic.backend.dto.TimeSlotDto;
 import com.clinic.backend.entity.Doctor;
@@ -15,8 +16,10 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 
 // After the AI assistant recommends a specialty, this finds the doctors of that specialty
 // who can see the patient soonest, using the same free-slot logic as booking.
@@ -32,10 +35,21 @@ public class RecommendationService {
     private final DoctorRepository doctorRepository;
     private final SpecialtyRepository specialtyRepository;
     private final AppointmentService appointmentService;
+    private final ReviewService reviewService;
     private final Clock clock;
 
+    // Rated doctors first (at least ReviewService.MIN_REVIEWS_FOR_RATING reviews), best average first;
+    // then the doctors without a shown rating. Ties are broken by the earliest free slot, and finally
+    // by the doctor id, so the order is always the same.
+    // averageRating is the rounded value shown to the patient, so two doctors that both show 4.7 tie.
+    static final Comparator<RecommendedDoctorDto> RECOMMENDATION_ORDER = Comparator
+            .comparing((RecommendedDoctorDto d) -> d.doctor().averageRating(),
+                    Comparator.nullsLast(Comparator.reverseOrder()))
+            .thenComparing(d -> d.freeSlots().get(0).startTime())
+            .thenComparing(d -> d.doctor().id());
+
     // Doctors of the specialty that have at least one free slot in the next 7 days (today included),
-    // the one with the earliest free slot first. Each doctor comes with up to 3 of their first free slots.
+    // in RECOMMENDATION_ORDER. Each doctor comes with up to 3 of their first free slots.
     @Transactional(readOnly = true)
     public List<RecommendedDoctorDto> findAvailableDoctors(Long specialtyId, Integer limit) {
         if (!specialtyRepository.existsById(specialtyId)) {
@@ -44,16 +58,23 @@ public class RecommendationService {
         int maxDoctors = limit == null ? DEFAULT_LIMIT : Math.max(1, Math.min(limit, MAX_LIMIT));
         LocalDate today = LocalDate.now(clock);
 
-        List<RecommendedDoctorDto> available = new ArrayList<>();
+        Map<Doctor, List<TimeSlotDto>> available = new LinkedHashMap<>();
         for (Doctor doctor : doctorRepository.findBySpecialtyId(specialtyId, Sort.by("id"))) {
             List<TimeSlotDto> slots = firstFreeSlots(doctor.getId(), today);
             if (!slots.isEmpty()) {
-                available.add(new RecommendedDoctorDto(DoctorDto.from(doctor), slots));
+                available.put(doctor, slots);
             }
         }
 
-        return available.stream()
-                .sorted(Comparator.comparing(d -> d.freeSlots().get(0).startTime()))
+        // One query for the ratings of all available doctors.
+        Map<Long, DoctorRating> ratings = reviewService.ratingsFor(
+                available.keySet().stream().map(Doctor::getId).toList());
+
+        return available.entrySet().stream()
+                .map(entry -> new RecommendedDoctorDto(
+                        DoctorDto.from(entry.getKey(), ratings.getOrDefault(entry.getKey().getId(), DoctorRating.NONE)),
+                        entry.getValue()))
+                .sorted(RECOMMENDATION_ORDER)
                 .limit(maxDoctors)
                 .toList();
     }

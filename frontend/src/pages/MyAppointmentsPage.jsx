@@ -3,12 +3,14 @@ import { Link, useLocation, useNavigate } from 'react-router'
 import { api, errorMessage } from '../api/client'
 import DoctorAvatar from '../components/DoctorAvatar'
 import Icon from '../components/Icon'
+import ReviewModal from '../components/ReviewModal'
 import { Alert, Button, ButtonLink, EmptyState, LoadingBlock, PageHeader } from '../components/ui'
 import { useAuth } from '../context/auth'
 import { dateParts, formatLongDate, formatTime, hoursUntil } from '../utils/dates'
 import { specialtyLabel } from '../utils/specialties'
 
 // Owner: David (A). GET /api/appointments/me and cancel (PATCH /api/appointments/{id}/cancel).
+// Completed appointments with reviewed=false get a "Lasă o recenzie" button (POST /api/reviews).
 
 const CANCEL_NOTICE_HOURS = 24
 
@@ -30,8 +32,9 @@ function cancelErrorMessage(error) {
   return errorMessage(error, 'Could not cancel the appointment. Please try again.')
 }
 
-function AppointmentCard({ appointment, highlighted, onCancelled }) {
+function AppointmentCard({ appointment, highlighted, onCancelled, onReviewed }) {
   const [confirming, setConfirming] = useState(false)
+  const [reviewing, setReviewing] = useState(false)
   const [cancelling, setCancelling] = useState(false)
   const [error, setError] = useState('')
 
@@ -92,6 +95,20 @@ function AppointmentCard({ appointment, highlighted, onCancelled }) {
           {appointment.reason && <p className="mt-2 rounded-xl bg-canvas px-3 py-2 text-sm">"{appointment.reason}"</p>}
         </div>
 
+        {appointment.status === 'COMPLETED' && (
+          <div className="flex shrink-0 flex-col items-stretch gap-2 sm:w-48">
+            {appointment.reviewed ? (
+              <p className="inline-flex items-center justify-center gap-1.5 rounded-full bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-700 ring-1 ring-emerald-200">
+                <Icon name="check" className="h-4 w-4" /> Recenzie trimisă
+              </p>
+            ) : (
+              <Button variant="secondary" onClick={() => setReviewing(true)}>
+                <Icon name="heart" className="h-4 w-4 text-brand-600" /> Lasă o recenzie
+              </Button>
+            )}
+          </div>
+        )}
+
         {upcoming && (
           <div className="flex shrink-0 flex-col items-stretch gap-2 sm:w-48">
             {confirming ? (
@@ -120,6 +137,17 @@ function AppointmentCard({ appointment, highlighted, onCancelled }) {
         <div className="mt-4">
           <Alert>{error}</Alert>
         </div>
+      )}
+      {reviewing && (
+        <ReviewModal
+          appointment={appointment}
+          doctorName={doctorName}
+          onClose={() => setReviewing(false)}
+          onSubmitted={() => {
+            setReviewing(false)
+            onReviewed(appointment.id)
+          }}
+        />
       )}
     </li>
   )
@@ -156,6 +184,11 @@ export default function MyAppointmentsPage() {
   function replaceAppointment(updated) {
     setAppointments((current) => current.map((appointment) => (appointment.id === updated.id ? updated : appointment)))
     setNotice('cancelled')
+  }
+
+  function markReviewed(id) {
+    setAppointments((current) => current.map((appointment) => (appointment.id === id ? { ...appointment, reviewed: true } : appointment)))
+    setNotice('reviewed')
   }
 
   const header = (
@@ -204,6 +237,11 @@ export default function MyAppointmentsPage() {
       {notice === 'booked' && (
         <div className="mb-6">
           <Alert type="success">Your appointment is confirmed. You can find it below, marked in green.</Alert>
+        </div>
+      )}
+      {notice === 'reviewed' && (
+        <div className="mb-6">
+          <Alert type="success">Mulțumim! Recenzia ta a fost trimisă și îi ajută pe alți pacienți să aleagă medicul potrivit.</Alert>
         </div>
       )}
       {notice === 'cancelled' && (
@@ -257,6 +295,7 @@ export default function MyAppointmentsPage() {
               appointment={appointment}
               highlighted={appointment.id === bookedId && notice === 'booked'}
               onCancelled={replaceAppointment}
+              onReviewed={markReviewed}
             />
           ))}
         </ul>

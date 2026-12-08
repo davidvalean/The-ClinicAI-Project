@@ -9,6 +9,7 @@ import com.clinic.backend.exception.InvalidRequestException;
 import com.clinic.backend.exception.ResourceNotFoundException;
 import com.clinic.backend.repository.AppointmentRepository;
 import com.clinic.backend.repository.DoctorRepository;
+import com.clinic.backend.repository.ReviewRepository;
 import com.clinic.backend.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -55,6 +56,8 @@ class AppointmentSlotsTest {
     @Mock
     private DoctorRepository doctorRepository;
     @Mock
+    private ReviewRepository reviewRepository;
+    @Mock
     private UserRepository userRepository;
 
     private AppointmentService service;
@@ -63,7 +66,7 @@ class AppointmentSlotsTest {
     @BeforeEach
     void setUp() {
         Clock fixedClock = Clock.fixed(NOW.atZone(ZONE).toInstant(), ZONE);
-        service = new AppointmentService(appointmentRepository, doctorRepository, userRepository, fixedClock);
+        service = new AppointmentService(appointmentRepository, doctorRepository, userRepository, reviewRepository, fixedClock);
 
         doctor = new Doctor();
         doctor.setId(DOCTOR_ID);

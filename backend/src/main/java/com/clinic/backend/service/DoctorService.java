@@ -3,6 +3,7 @@ package com.clinic.backend.service;
 import com.clinic.backend.dto.DoctorCreateRequest;
 import com.clinic.backend.dto.DoctorDto;
 import com.clinic.backend.dto.DoctorProfileDto;
+import com.clinic.backend.dto.DoctorRating;
 import com.clinic.backend.dto.DoctorScheduleRequest;
 import com.clinic.backend.dto.DoctorUpdateRequest;
 import com.clinic.backend.entity.Doctor;
@@ -24,6 +25,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDateTime;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 @Service
@@ -36,18 +38,23 @@ public class DoctorService {
     private final SpecialtyRepository specialtyRepository;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final ReviewService reviewService;
 
     @Transactional(readOnly = true)
     public List<DoctorDto> findAll(Long specialtyId) {
         List<Doctor> doctors = specialtyId == null
                 ? doctorRepository.findAll(BY_NAME)
                 : doctorRepository.findBySpecialtyId(specialtyId, BY_NAME);
-        return doctors.stream().map(DoctorDto::from).toList();
+        // One query for the ratings of all listed doctors.
+        Map<Long, DoctorRating> ratings = reviewService.ratingsFor(doctors.stream().map(Doctor::getId).toList());
+        return doctors.stream()
+                .map(doctor -> DoctorDto.from(doctor, ratings.getOrDefault(doctor.getId(), DoctorRating.NONE)))
+                .toList();
     }
 
     @Transactional(readOnly = true)
     public DoctorProfileDto findById(Long id) {
-        return DoctorProfileDto.from(getOrThrow(id));
+        return toProfile(getOrThrow(id));
     }
 
     @Transactional
@@ -74,7 +81,7 @@ public class DoctorService {
             addSchedule(doctor, request.schedule());
         }
 
-        return DoctorProfileDto.from(doctorRepository.save(doctor));
+        return toProfile(doctorRepository.save(doctor));
     }
 
     @Transactional
@@ -96,7 +103,7 @@ public class DoctorService {
             addSchedule(doctor, request.schedule());
         }
 
-        return DoctorProfileDto.from(doctorRepository.save(doctor));
+        return toProfile(doctorRepository.save(doctor));
     }
 
     private void addSchedule(Doctor doctor, List<DoctorScheduleRequest> schedule) {
@@ -107,6 +114,10 @@ public class DoctorService {
             }
             doctor.addSchedule(entry.dayOfWeek(), entry.startTime(), entry.endTime());
         }
+    }
+
+    private DoctorProfileDto toProfile(Doctor doctor) {
+        return DoctorProfileDto.from(doctor, reviewService.ratingFor(doctor.getId()));
     }
 
     private Doctor getOrThrow(Long id) {

@@ -4,9 +4,12 @@ import com.clinic.backend.dto.DoctorCreateRequest;
 import com.clinic.backend.dto.DoctorDto;
 import com.clinic.backend.dto.DoctorProfileDto;
 import com.clinic.backend.dto.DoctorUpdateRequest;
+import com.clinic.backend.dto.PageResponse;
+import com.clinic.backend.dto.ReviewDto;
 import com.clinic.backend.dto.TimeSlotDto;
 import com.clinic.backend.service.AppointmentService;
 import com.clinic.backend.service.DoctorService;
+import com.clinic.backend.service.ReviewService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -32,6 +35,7 @@ public class DoctorController {
 
     private final DoctorService doctorService;
     private final AppointmentService appointmentService;
+    private final ReviewService reviewService;
 
     @GetMapping
     public List<DoctorDto> findAll(@RequestParam(required = false) Long specialtyId) {
@@ -48,6 +52,16 @@ public class DoctorController {
     public List<TimeSlotDto> findFreeSlots(@PathVariable Long id,
                                            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
         return appointmentService.findFreeSlots(id, date);
+    }
+
+    // Public. Newest first, 10 per page by default (page starts at 0, size at most 50).
+    // Only the patient's first name and last-name initial are shown, never the email.
+    // Example: GET /api/doctors/3/reviews?page=0&size=10
+    @GetMapping("/{id}/reviews")
+    public PageResponse<ReviewDto> findReviews(@PathVariable Long id,
+                                               @RequestParam(required = false) Integer page,
+                                               @RequestParam(required = false) Integer size) {
+        return reviewService.findForDoctor(id, page, size);
     }
 
     @PostMapping
