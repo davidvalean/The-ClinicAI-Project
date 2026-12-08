@@ -1,13 +1,15 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { api, errorMessage } from '../api/client'
 import Icon from '../components/Icon'
+import { AiConversationModal, AiSummaryModal } from '../components/PatientAiPanels'
 import { Alert, Button, ButtonLink, Card, EmptyState, LoadingBlock, PageHeader } from '../components/ui'
 import { useAuth } from '../context/auth'
 import { dateParts, formatLongDate, formatTime, hoursUntil, toIsoDate } from '../utils/dates'
 
 // Owner: Stefan (B). The logged-in doctor's appointments, one week at a time
 // (GET /api/appointments/doctor?from=&to=), with "mark completed" (PATCH .../complete)
-// and "cancel" (PATCH .../cancel, only before the appointment starts).
+// and "cancel" (PATCH .../cancel, only before the appointment starts). Every appointment that is not
+// cancelled also opens the patient's AI conversation (read only) and an AI summary of it.
 
 const STATUS = {
   SCHEDULED: { label: 'Scheduled', style: 'bg-emerald-50 text-emerald-700 ring-emerald-200' },
@@ -30,9 +32,14 @@ function AppointmentRow({ appointment, onUpdated }) {
   const [busy, setBusy] = useState(null)
   const [confirmingCancel, setConfirmingCancel] = useState(false)
   const [error, setError] = useState('')
+  // Which AI dialog is open ('chat' or 'summary'); the last summary is kept so reopening is instant.
+  const [aiView, setAiView] = useState(null)
+  const [aiSummary, setAiSummary] = useState(null)
+  const closeAiView = useCallback(() => setAiView(null), [])
 
   const started = hoursUntil(appointment.startTime) <= 0
   const scheduled = appointment.status === 'SCHEDULED'
+  const cancelled = appointment.status === 'CANCELLED'
   const status = STATUS[appointment.status] ?? STATUS.SCHEDULED
 
   async function run(action) {
@@ -50,7 +57,7 @@ function AppointmentRow({ appointment, onUpdated }) {
   }
 
   return (
-    <li className={`rounded-3xl bg-white p-5 shadow-sm ring-1 ring-black/5 sm:p-6 ${appointment.status === 'CANCELLED' ? 'opacity-70' : ''}`}>
+    <li className={`rounded-3xl bg-white p-5 shadow-sm ring-1 ring-black/5 sm:p-6 ${cancelled ? 'opacity-70' : ''}`}>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
         <div className="flex w-24 shrink-0 flex-col items-center rounded-2xl bg-canvas py-2">
           <span className="font-display text-2xl leading-tight">{formatTime(appointment.startTime)}</span>
@@ -69,6 +76,16 @@ function AppointmentRow({ appointment, onUpdated }) {
           <p className="mt-2 rounded-xl bg-canvas px-3 py-2 text-sm text-muted">
             {appointment.reason ? `"${appointment.reason}"` : 'No reason given.'}
           </p>
+          {!cancelled && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button variant="secondary" className="!px-4 !py-2" onClick={() => setAiView('chat')}>
+                <Icon name="chat" className="h-4 w-4" /> AI conversation
+              </Button>
+              <Button variant="secondary" className="!px-4 !py-2" onClick={() => setAiView('summary')}>
+                <Icon name="sparkle" className="h-4 w-4" /> AI summary
+              </Button>
+            </div>
+          )}
         </div>
 
         {scheduled && (
@@ -99,6 +116,10 @@ function AppointmentRow({ appointment, onUpdated }) {
         <div className="mt-4">
           <Alert>{error}</Alert>
         </div>
+      )}
+      {!cancelled && aiView === 'chat' && <AiConversationModal appointment={appointment} onClose={closeAiView} />}
+      {!cancelled && aiView === 'summary' && (
+        <AiSummaryModal appointment={appointment} summary={aiSummary} onSummary={setAiSummary} onClose={closeAiView} />
       )}
     </li>
   )
