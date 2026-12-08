@@ -1,3 +1,4 @@
+import { useEffect, useId, useRef } from 'react'
 import { Link } from 'react-router'
 import Icon from './Icon'
 
@@ -77,6 +78,51 @@ export function EmptyState({ icon = 'calendar', title, children, action }) {
       <h3 className="text-lg font-semibold">{title}</h3>
       {children && <p className="mt-1 max-w-md text-sm text-muted">{children}</p>}
       {action && <div className="mt-6">{action}</div>}
+    </div>
+  )
+}
+
+// Dialog on top of the page: a bottom sheet on phones, a centred card on larger screens.
+// Closes with Escape, the close button or a click on the dark background.
+export function Modal({ title, subtitle, onClose, footer, children }) {
+  const titleId = useId()
+  const closeButton = useRef(null)
+
+  useEffect(() => {
+    const onKeyDown = (event) => event.key === 'Escape' && onClose()
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    document.addEventListener('keydown', onKeyDown)
+    closeButton.current?.focus()
+    return () => {
+      document.body.style.overflow = previousOverflow
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [onClose])
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center sm:p-6" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        onClick={(event) => event.stopPropagation()}
+        className="flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[2rem] bg-white shadow-xl sm:max-w-2xl sm:rounded-[2rem]"
+      >
+        <div className="flex items-start gap-3 border-b border-black/5 px-5 py-4 sm:px-7">
+          <div className="min-w-0 flex-1">
+            <h2 id={titleId} className="text-lg font-semibold">
+              {title}
+            </h2>
+            {subtitle && <p className="text-sm text-muted">{subtitle}</p>}
+          </div>
+          <button ref={closeButton} type="button" onClick={onClose} className="rounded-full p-2 text-muted hover:bg-black/5 hover:text-ink" aria-label="Close">
+            <Icon name="close" className="h-5 w-5" />
+          </button>
+        </div>
+        <div className="flex-1 overflow-y-auto px-5 py-5 sm:px-7">{children}</div>
+        {footer && <div className="border-t border-black/5 px-5 py-4 sm:px-7">{footer}</div>}
+      </div>
     </div>
   )
 }
