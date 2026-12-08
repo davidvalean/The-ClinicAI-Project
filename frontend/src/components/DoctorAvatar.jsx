@@ -92,7 +92,7 @@ export default function DoctorAvatar({ seed = 1, firstName = '', className = 'h-
       preserveAspectRatio={cover ? 'xMidYMid slice' : 'xMidYMid meet'}
       className={`${className} ${rounded} shrink-0`}
       role="img"
-      aria-label={title ?? 'Ilustrație medic'}
+      aria-label={title ?? 'Doctor illustration'}
     >
       <rect x="-400" y="-400" width="1000" height="1000" fill={background} />
       {/* hair that falls behind the shoulders */}

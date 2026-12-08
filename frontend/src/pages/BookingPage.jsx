@@ -12,15 +12,15 @@ import { specialtyLabel } from '../utils/specialties'
 const DAYS_AHEAD = 14
 const REASON_MAX = 500
 
-// The backend answers in English; the patient gets a Romanian explanation of what to do next.
+// The patient gets a clear explanation of what to do next instead of the raw backend message.
 function bookingErrorMessage(error) {
   const status = error.response?.status
   const message = error.response?.data?.message ?? ''
   if (status === 409 && message.includes('already have')) {
-    return 'Ai deja o programare la acest medic în ziua aleasă. Alege altă zi.'
+    return 'You already have an appointment with this doctor on the chosen day. Pick another day.'
   }
-  if (status === 409) return 'Ora aleasă tocmai a fost ocupată de altcineva. Alege altă oră.'
-  if (status === 400) return 'Ora aleasă nu mai este disponibilă. Alege altă oră.'
+  if (status === 409) return 'The chosen time has just been taken by someone else. Pick another time.'
+  if (status === 400) return 'The chosen time is no longer available. Pick another time.'
   return errorMessage(error)
 }
 
@@ -50,7 +50,7 @@ function DayChip({ date, selected, closed, onSelect }) {
     >
       <span className="text-xs font-medium capitalize">{weekday}</span>
       <span className="font-display text-2xl leading-tight">{day}</span>
-      <span className="text-xs capitalize">{closed ? 'închis' : month}</span>
+      <span className="text-xs capitalize">{closed ? 'closed' : month}</span>
     </button>
   )
 }
@@ -169,17 +169,17 @@ export default function BookingPage() {
     }
   }
 
-  if (doctorLoading) return <LoadingBlock text="Se încarcă medicul..." />
+  if (doctorLoading) return <LoadingBlock text="Loading the doctor..." />
 
   if (!doctor) {
     const notFound = doctorState.error?.response?.status === 404
     return (
       <EmptyState
         icon={notFound ? 'stethoscope' : 'alert'}
-        title={notFound ? 'Medicul nu a fost găsit' : 'Nu am putut încărca medicul'}
-        action={<ButtonLink to="/medici">Vezi toți medicii</ButtonLink>}
+        title={notFound ? 'Doctor not found' : 'Could not load the doctor'}
+        action={<ButtonLink to="/medici">See all doctors</ButtonLink>}
       >
-        {notFound ? 'Poate a fost șters sau linkul este greșit.' : errorMessage(doctorState.error)}
+        {notFound ? 'It may have been removed or the link is wrong.' : errorMessage(doctorState.error)}
       </EmptyState>
     )
   }
@@ -189,16 +189,16 @@ export default function BookingPage() {
   return (
     <div className="pb-10">
       <Link to={`/medici/${doctor.id}`} className="mb-6 inline-flex items-center gap-1 text-sm font-semibold text-muted hover:text-brand-600">
-        <Icon name="arrow" className="h-4 w-4 rotate-180" /> Înapoi la profilul medicului
+        <Icon name="arrow" className="h-4 w-4 rotate-180" /> Back to the doctor profile
       </Link>
-      <PageHeader eyebrow="Programare online" title="Alege ziua și ora">
-        Programarea durează 30 de minute. O poți anula din contul tău cu cel puțin 24 de ore înainte.
+      <PageHeader eyebrow="Online booking" title="Choose the day and time">
+        The appointment lasts 30 minutes. You can cancel it from your account at least 24 hours before.
       </PageHeader>
 
       <div className="grid items-start gap-6 lg:grid-cols-[1fr_22rem]">
         <div className="min-w-0 space-y-6">
           <Card className="sm:p-8">
-            <StepTitle number="1">Ziua</StepTitle>
+            <StepTitle number="1">Day</StepTitle>
             <div className="-mx-2 flex snap-x gap-2 overflow-x-auto px-2 pb-2 [scrollbar-width:thin]">
               {days.map((date) => (
                 <DayChip
@@ -210,15 +210,15 @@ export default function BookingPage() {
                 />
               ))}
             </div>
-            {!firstOpenDay && <p className="mt-3 text-sm text-muted">Medicul nu are program în următoarele {DAYS_AHEAD} zile.</p>}
+            {!firstOpenDay && <p className="mt-3 text-sm text-muted">The doctor has no working hours in the next {DAYS_AHEAD} days.</p>}
           </Card>
 
           <Card className="sm:p-8">
-            <StepTitle number="2">Ora</StepTitle>
+            <StepTitle number="2">Time</StepTitle>
             {activeDate && (
               <p className="mb-5 text-sm text-muted">
                 <span className="inline-block font-medium text-ink first-letter:uppercase">{formatLongDate(`${activeDate}T00:00:00`)}</span>
-                {activeSchedule && ` · program ${shortTime(activeSchedule.startTime)} - ${shortTime(activeSchedule.endTime)}`}
+                {activeSchedule && ` · hours ${shortTime(activeSchedule.startTime)} - ${shortTime(activeSchedule.endTime)}`}
               </p>
             )}
             {slotsLoading ? (
@@ -229,20 +229,20 @@ export default function BookingPage() {
               <Alert>{slotsState.error}</Alert>
             ) : slots.length === 0 ? (
               <div className="rounded-2xl bg-canvas px-5 py-6 text-center text-sm text-muted">
-                Nu mai sunt ore libere în această zi. Alege o altă zi de mai sus.
+                There are no free times left on this day. Pick another day above.
               </div>
             ) : (
               <div className="space-y-5">
-                <SlotGroup title="Dimineața" slots={morning} selected={selectedSlot} onSelect={chooseSlot} />
-                <SlotGroup title="După-amiaza" slots={afternoon} selected={selectedSlot} onSelect={chooseSlot} />
+                <SlotGroup title="Morning" slots={morning} selected={selectedSlot} onSelect={chooseSlot} />
+                <SlotGroup title="Afternoon" slots={afternoon} selected={selectedSlot} onSelect={chooseSlot} />
               </div>
             )}
           </Card>
 
           <Card className="sm:p-8">
-            <StepTitle number="3">Motivul vizitei (opțional)</StepTitle>
+            <StepTitle number="3">Reason for the visit (optional)</StepTitle>
             <label htmlFor="reason" className="sr-only">
-              Motivul vizitei
+              Reason for the visit
             </label>
             <textarea
               id="reason"
@@ -250,7 +250,7 @@ export default function BookingPage() {
               maxLength={REASON_MAX}
               value={reason}
               onChange={(event) => setReason(event.target.value)}
-              placeholder="De exemplu: control anual, dureri de cap de câteva zile..."
+              placeholder="For example: yearly check-up, headaches for a few days..."
               className="w-full resize-y rounded-2xl border-0 bg-canvas px-4 py-3 text-ink ring-1 ring-black/10 outline-none placeholder:text-muted/70 focus:bg-white focus:ring-2 focus:ring-brand-500"
             />
             <p className="mt-1 text-right text-xs text-muted">
@@ -272,29 +272,29 @@ export default function BookingPage() {
           <dl className="space-y-3 rounded-2xl bg-canvas p-4 text-sm">
             <div className="flex items-center gap-3">
               <Icon name="calendar" className="h-5 w-5 text-brand-600" />
-              <dt className="sr-only">Data</dt>
-              <dd className="first-letter:uppercase">{activeDate ? formatLongDate(`${activeDate}T00:00:00`) : 'Alege o zi'}</dd>
+              <dt className="sr-only">Date</dt>
+              <dd className="first-letter:uppercase">{activeDate ? formatLongDate(`${activeDate}T00:00:00`) : 'Choose a day'}</dd>
             </div>
             <div className="flex items-center gap-3">
               <Icon name="clock" className="h-5 w-5 text-brand-600" />
-              <dt className="sr-only">Ora</dt>
+              <dt className="sr-only">Time</dt>
               <dd className={selectedSlot ? 'font-semibold' : 'text-muted'}>
-                {selectedSlot ? `${formatTime(selectedSlot)} (30 de minute)` : 'Alege o oră'}
+                {selectedSlot ? `${formatTime(selectedSlot)} (30 minutes)` : 'Choose a time'}
               </dd>
             </div>
             <div className="flex items-center gap-3">
               <Icon name="pin" className="h-5 w-5 text-brand-600" />
-              <dt className="sr-only">Locație</dt>
-              <dd>Clinica ClinicAI</dd>
+              <dt className="sr-only">Location</dt>
+              <dd>ClinicAI Clinic</dd>
             </div>
           </dl>
 
           {submitError && <Alert>{submitError}</Alert>}
 
           <Button className="w-full py-3.5 text-base" onClick={confirm} disabled={!selectedSlot} loading={submitting}>
-            <Icon name="check" className="h-5 w-5" /> Confirmă programarea
+            <Icon name="check" className="h-5 w-5" /> Confirm appointment
           </Button>
-          <p className="text-center text-xs text-muted">Primești programarea imediat în contul tău, la „Programările mele”.</p>
+          <p className="text-center text-xs text-muted">The appointment shows up right away in your account, under "My appointments".</p>
         </Card>
       </div>
     </div>

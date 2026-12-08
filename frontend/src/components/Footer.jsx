@@ -6,19 +6,19 @@ const YEAR = new Date().getFullYear()
 
 const COLUMNS = [
   {
-    title: 'Pacienți',
+    title: 'Patients',
     links: [
-      { to: '/medici', label: 'Medici' },
-      { to: '/specialitati', label: 'Specialități' },
-      { to: '/asistent', label: 'Asistent AI' },
+      { to: '/medici', label: 'Doctors' },
+      { to: '/specialitati', label: 'Specialties' },
+      { to: '/asistent', label: 'AI assistant' },
     ],
   },
   {
-    title: 'Contul tău',
+    title: 'Your account',
     links: [
-      { to: '/autentificare', label: 'Intră în cont' },
-      { to: '/inregistrare', label: 'Creează cont' },
-      { to: '/programarile-mele', label: 'Programările mele' },
+      { to: '/autentificare', label: 'Sign in' },
+      { to: '/inregistrare', label: 'Create account' },
+      { to: '/programarile-mele', label: 'My appointments' },
     ],
   },
 ]
@@ -31,7 +31,7 @@ export default function Footer() {
           <div className="[&_.text-ink]:text-white [&_.text-muted]:text-white/60">
             <Logo />
             <p className="mt-4 max-w-xs text-sm">
-              Programări online la medici din 8 specialități și un asistent AI care te îndrumă spre specialistul potrivit.
+              Online booking with doctors from 8 specialties and an AI assistant that points you to the right specialist.
             </p>
           </div>
 
@@ -52,18 +52,18 @@ export default function Footer() {
 
           <div className="rounded-2xl bg-white/5 p-5 text-sm">
             <p className="flex items-center gap-2 font-semibold text-white">
-              <Icon name="alert" className="h-5 w-5 text-brand-400" /> Urgență medicală?
+              <Icon name="alert" className="h-5 w-5 text-brand-400" /> Medical emergency?
             </p>
             <p className="mt-2">
-              Sună imediat la <strong className="text-white">112</strong>. Asistentul AI te orientează spre o specialitate, dar nu pune
-              diagnostice și nu înlocuiește consultul medical.
+              Call <strong className="text-white">112</strong> immediately. The AI assistant points you to a specialty, but it does not
+              diagnose and does not replace a medical consultation.
             </p>
           </div>
         </div>
 
         <div className="mt-10 flex flex-col justify-between gap-2 border-t border-white/10 pt-6 text-xs text-white/50 sm:flex-row">
-          <p>© {YEAR} ClinicAI · Proiect universitar, datele și medicii sunt fictivi.</p>
-          <p>Ilustrațiile medicilor sunt generate, nu fotografii reale.</p>
+          <p>© {YEAR} ClinicAI · University project, the data and the doctors are fictional.</p>
+          <p>The doctor illustrations are generated, not real photos.</p>
         </div>
       </div>
     </footer>

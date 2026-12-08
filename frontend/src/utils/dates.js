@@ -27,21 +27,21 @@ export function parseDateTime(value) {
 
 // "09:30"
 export function formatTime(value) {
-  return parseDateTime(value).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' })
+  return parseDateTime(value).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
 }
 
-// "luni, 7 decembrie 2026"
+// "Monday, 7 December 2026"
 export function formatLongDate(value) {
-  return parseDateTime(value).toLocaleDateString('ro-RO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+  return parseDateTime(value).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 }
 
-// "lun." / "7" / "dec." pieces for small date chips and calendar tiles.
+// "Mon" / "7" / "Dec" pieces for small date chips and calendar tiles.
 export function dateParts(value) {
   const date = parseDateTime(value)
   return {
-    weekday: date.toLocaleDateString('ro-RO', { weekday: 'short' }),
+    weekday: date.toLocaleDateString('en-GB', { weekday: 'short' }),
     day: date.getDate(),
-    month: date.toLocaleDateString('ro-RO', { month: 'short' }),
+    month: date.toLocaleDateString('en-GB', { month: 'short' }),
   }
 }
 

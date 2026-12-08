@@ -43,16 +43,16 @@ api.interceptors.response.use(
   },
 )
 
-// The backend always answers errors as { status, message }; this turns any error into a Romanian-friendly text.
-export function errorMessage(error, fallback = 'A apărut o eroare. Încearcă din nou.') {
+// The backend always answers errors as { status, message }; this turns any error into a readable text.
+export function errorMessage(error, fallback = 'Something went wrong. Please try again.') {
   if (error?.response?.data?.message) {
     return error.response.data.message
   }
   if (error?.code === 'ECONNABORTED') {
-    return 'Serverul răspunde greu. Încearcă din nou în câteva momente.'
+    return 'The server is responding slowly. Please try again in a few moments.'
   }
   if (error?.request && !error.response) {
-    return 'Nu ne putem conecta la server. Verifică dacă backend-ul este pornit.'
+    return 'Cannot connect to the server. Check that the backend is running.'
   }
   return fallback
 }

@@ -2,9 +2,9 @@ import DoctorAvatar from './DoctorAvatar'
 import Icon from './Icon'
 
 const BENEFITS = [
-  { icon: 'calendar', text: 'Programări online, fără telefoane' },
-  { icon: 'sparkle', text: 'Asistent AI care te îndrumă spre specialistul potrivit' },
-  { icon: 'clock', text: 'Toate programările tale într-un singur loc' },
+  { icon: 'calendar', text: 'Online booking, no phone calls' },
+  { icon: 'sparkle', text: 'An AI assistant that points you to the right specialist' },
+  { icon: 'clock', text: 'All your appointments in one place' },
 ]
 
 // Two-column frame for the login and register pages: a red welcome panel and the form.
@@ -15,7 +15,7 @@ export default function AuthLayout({ title, subtitle, children }) {
         <div className="absolute -top-16 -right-16 h-64 w-64 rounded-full bg-white/10" />
         <div className="absolute -bottom-24 -left-10 h-72 w-72 rounded-full bg-white/5" />
         <div className="relative">
-          <p className="font-display text-3xl leading-snug">Bine ai venit la ClinicAI</p>
+          <p className="font-display text-3xl leading-snug">Welcome to ClinicAI</p>
           <ul className="mt-8 space-y-4">
             {BENEFITS.map((benefit) => (
               <li key={benefit.text} className="flex items-center gap-3">
