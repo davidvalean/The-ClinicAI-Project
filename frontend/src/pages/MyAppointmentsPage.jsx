@@ -83,7 +83,7 @@ function AppointmentCard({ appointment, highlighted, onCancelled, onReviewed }) 
             </span>
           </div>
           <div className="flex items-center gap-3">
-            <DoctorAvatar seed={appointment.doctorId} firstName={appointment.doctorFirstName} className="h-10 w-10" title={doctorName} />
+            <DoctorAvatar seed={appointment.doctorId} gender={appointment.doctorGender} age={appointment.doctorAge} firstName={appointment.doctorFirstName} className="h-10 w-10" title={doctorName} />
             <div className="min-w-0">
               <Link to={`/medici/${appointment.doctorId}`} className="font-semibold hover:text-brand-600">
                 {doctorName}

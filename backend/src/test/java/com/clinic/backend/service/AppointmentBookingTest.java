@@ -6,6 +6,7 @@ import com.clinic.backend.entity.Appointment;
 import com.clinic.backend.entity.AppointmentStatus;
 import com.clinic.backend.entity.Doctor;
 import com.clinic.backend.entity.DoctorSchedule;
+import com.clinic.backend.entity.Gender;
 import com.clinic.backend.entity.Role;
 import com.clinic.backend.entity.Specialty;
 import com.clinic.backend.entity.User;
@@ -38,6 +39,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -103,12 +105,14 @@ class AppointmentBookingTest {
         doctorUser.setId(10L);
         doctorUser.setFirstName("Andrei");
         doctorUser.setLastName("Popescu");
+        doctorUser.setBirthDate(LocalDate.of(1971, 5, 14));
         doctorUser.setRole(Role.DOCTOR);
 
         Doctor doctor = new Doctor();
         doctor.setId(DOCTOR_ID);
         doctor.setUser(doctorUser);
         doctor.setSpecialty(new Specialty(1L, "Cardiology", null));
+        doctor.setGender(Gender.MALE);
         for (DayOfWeek day : new DayOfWeek[]{DayOfWeek.MONDAY, DayOfWeek.TUESDAY}) {
             doctor.getSchedules().add(new DoctorSchedule(null, doctor, day, LocalTime.of(9, 0), LocalTime.of(13, 0)));
         }
@@ -141,6 +145,8 @@ class AppointmentBookingTest {
         assertThat(result.status()).isEqualTo(AppointmentStatus.SCHEDULED);
         assertThat(result.reason()).isEqualTo("Control anual");
         assertThat(result.createdAt()).isEqualTo(NOW);
+        assertThat(result.doctorGender()).isEqualTo(Gender.MALE);
+        assertThat(result.doctorAge()).isEqualTo(54);
 
         ArgumentCaptor<Appointment> saved = ArgumentCaptor.forClass(Appointment.class);
         verify(appointmentRepository).saveAndFlush(saved.capture());
@@ -241,6 +247,57 @@ class AppointmentBookingTest {
         service.create(request(FREE_SLOT), patient);
 
         verify(appointmentRepository).existsOverlapping(eq(DOCTOR_ID), eq(AppointmentStatus.SCHEDULED), any(), any());
+    }
+
+    // ---------- at most 3 scheduled appointments with the same doctor in any 7 consecutive days ----------
+
+    private void givenScheduledWithDoctorOn(LocalDate... days) {
+        when(appointmentRepository.findStartTimesForPatientAndDoctor(eq(1L), eq(DOCTOR_ID),
+                eq(AppointmentStatus.SCHEDULED), any(), any()))
+                .thenReturn(java.util.Arrays.stream(days).map(day -> day.atTime(9, 0)).toList());
+    }
+
+    @Test
+    void weeklyLimitLooksAtSixDaysBeforeAndAfterTheNewDay() {
+        service.create(request(FREE_SLOT), patient);
+
+        // Windows that contain Monday 16 March start between 10 and 16 March and end by 22 March.
+        verify(appointmentRepository).findStartTimesForPatientAndDoctor(1L, DOCTOR_ID, AppointmentStatus.SCHEDULED,
+                LocalDate.of(2026, 3, 10).atStartOfDay(), LocalDate.of(2026, 3, 23).atStartOfDay());
+    }
+
+    @Test
+    void thirdAppointmentInSevenDaysIsAllowed() {
+        givenScheduledWithDoctorOn(LocalDate.of(2026, 3, 10), LocalDate.of(2026, 3, 13));
+
+        assertThat(service.create(request(FREE_SLOT), patient).id()).isEqualTo(500L);
+    }
+
+    @Test
+    void fourthAppointmentInSevenDaysIsRejected() {
+        givenScheduledWithDoctorOn(LocalDate.of(2026, 3, 10), LocalDate.of(2026, 3, 12), LocalDate.of(2026, 3, 13));
+
+        assertThatThrownBy(() -> service.create(request(FREE_SLOT), patient))
+                .isInstanceOf(ConflictException.class)
+                .hasMessage("You can have at most 3 scheduled appointments with the same doctor in any 7 consecutive days");
+        verify(appointmentRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void laterAppointmentsAlsoCountTowardsTheLimit() {
+        // 16 (new), 20, 21 and 22 March all fall in the window 16-22 March.
+        givenScheduledWithDoctorOn(LocalDate.of(2026, 3, 20), LocalDate.of(2026, 3, 21), LocalDate.of(2026, 3, 22));
+
+        assertThatThrownBy(() -> service.create(request(FREE_SLOT), patient))
+                .isInstanceOf(ConflictException.class);
+    }
+
+    @Test
+    void appointmentsSpreadOverMoreThanSevenDaysAreAllowed() {
+        // Every 7-day window that contains 16 March has at most 2 of them, so 3 with the new one.
+        givenScheduledWithDoctorOn(LocalDate.of(2026, 3, 10), LocalDate.of(2026, 3, 11), LocalDate.of(2026, 3, 22));
+
+        assertThat(service.create(request(FREE_SLOT), patient).id()).isEqualTo(500L);
     }
 
     // ---------- request validation (@Valid in the controller) ----------

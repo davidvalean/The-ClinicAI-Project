@@ -51,6 +51,19 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
                                   @Param("dayStart") LocalDateTime dayStart,
                                   @Param("dayEnd") LocalDateTime dayEnd);
 
+    // Start times of the patient's appointments with this status at this doctor in [from, to).
+    // Used for the "at most 3 appointments in any 7 days" rule.
+    @Query("""
+            SELECT a.startTime FROM Appointment a
+            WHERE a.patient.id = :patientId AND a.doctor.id = :doctorId AND a.status = :status
+              AND a.startTime >= :from AND a.startTime < :to
+            """)
+    List<LocalDateTime> findStartTimesForPatientAndDoctor(@Param("patientId") Long patientId,
+                                                          @Param("doctorId") Long doctorId,
+                                                          @Param("status") AppointmentStatus status,
+                                                          @Param("from") LocalDateTime from,
+                                                          @Param("to") LocalDateTime to);
+
     // @EntityGraph loads the doctor, its user and its specialty in the same query.
     @EntityGraph(attributePaths = {"doctor", "doctor.user", "doctor.specialty"})
     List<Appointment> findByPatientId(Long patientId);

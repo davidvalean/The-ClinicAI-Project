@@ -29,12 +29,12 @@ export default function AuthLayout({ title, subtitle, children }) {
         </div>
         <div className="relative mt-10 flex -space-x-4">
           {[
-            [1, 'Andrei'],
-            [3, 'Maria'],
-            [10, 'Bogdan'],
-            [9, 'Cristina'],
-          ].map(([seed, name]) => (
-            <DoctorAvatar key={seed} seed={seed} firstName={name} className="h-16 w-16 ring-4 ring-brand-600" />
+            [1, 'MALE', 55],
+            [3, 'FEMALE', 36],
+            [10, 'MALE', 64],
+            [9, 'FEMALE', 58],
+          ].map(([seed, gender, age]) => (
+            <DoctorAvatar key={seed} seed={seed} gender={gender} age={age} className="h-16 w-16 ring-4 ring-brand-600" />
           ))}
         </div>
       </aside>

@@ -1,5 +1,6 @@
 package com.clinic.backend.controller;
 
+import com.clinic.backend.dto.DoctorAdminDto;
 import com.clinic.backend.dto.DoctorCreateRequest;
 import com.clinic.backend.dto.DoctorDto;
 import com.clinic.backend.dto.DoctorProfileDto;
@@ -45,6 +46,13 @@ public class DoctorController {
     @GetMapping("/{id}")
     public DoctorProfileDto findById(@PathVariable Long id) {
         return doctorService.findById(id);
+    }
+
+    // Admin only: the data of the "Edit doctor" form, including the full birth date.
+    @GetMapping("/{id}/admin")
+    @PreAuthorize("hasRole('ADMIN')")
+    public DoctorAdminDto findForAdmin(@PathVariable Long id) {
+        return doctorService.findForAdmin(id);
     }
 
     @GetMapping("/{id}/slots")

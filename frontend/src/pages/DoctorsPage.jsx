@@ -31,7 +31,7 @@ function DoctorCard({ doctor }) {
   return (
     <li className="flex flex-col overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-black/5 transition hover:shadow-md">
       <Link to={`/medici/${doctor.id}`} className="group block">
-        <DoctorAvatar seed={doctor.id} firstName={doctor.firstName} className="aspect-[4/3] w-full" rounded="" cover title={name} />
+        <DoctorAvatar seed={doctor.id} gender={doctor.gender} age={doctor.age} firstName={doctor.firstName} className="aspect-[4/3] w-full" rounded="" cover title={name} />
         <div className="px-5 pt-5">
           <h2 className="text-lg font-semibold group-hover:text-brand-600">{name}</h2>
           <p className="text-sm font-medium text-brand-600">{specialtyLabel(doctor.specialtyName)}</p>

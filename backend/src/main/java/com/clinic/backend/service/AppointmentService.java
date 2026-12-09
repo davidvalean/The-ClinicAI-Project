@@ -39,6 +39,9 @@ import static com.clinic.backend.entity.AppointmentStatus.SCHEDULED;
 public class AppointmentService {
 
     private static final Duration MIN_CANCEL_NOTICE = Duration.ofHours(24);
+    // A patient can have at most this many scheduled appointments with the same doctor in any 7 consecutive days.
+    public static final int MAX_APPOINTMENTS_PER_DOCTOR_PER_WEEK = 3;
+    private static final int WEEK_DAYS = 7;
 
     private final AppointmentRepository appointmentRepository;
     private final DoctorRepository doctorRepository;
@@ -96,6 +99,10 @@ public class AppointmentService {
                 day.atStartOfDay(), day.plusDays(1).atStartOfDay())) {
             throw new ConflictException("You already have an appointment with this doctor on " + day);
         }
+        if (exceedsWeeklyLimit(currentUser.getId(), doctor.getId(), day)) {
+            throw new ConflictException("You can have at most " + MAX_APPOINTMENTS_PER_DOCTOR_PER_WEEK
+                    + " scheduled appointments with the same doctor in any 7 consecutive days");
+        }
 
         Appointment appointment = new Appointment();
         appointment.setPatient(userRepository.getReferenceById(currentUser.getId()));
@@ -108,10 +115,36 @@ public class AppointmentService {
 
         try {
             // saveAndFlush sends the INSERT now, so a unique constraint violation is caught here.
-            return AppointmentDto.from(appointmentRepository.saveAndFlush(appointment));
+            return AppointmentDto.from(appointmentRepository.saveAndFlush(appointment), LocalDate.now(clock));
         } catch (DataIntegrityViolationException ex) {
             throw new ConflictException("This slot is already booked");
         }
+    }
+
+    // True when booking on `day` would give the patient more than MAX_APPOINTMENTS_PER_DOCTOR_PER_WEEK
+    // scheduled appointments with this doctor in some 7-day window [start, start + 7 days) that contains `day`.
+    // Only SCHEDULED appointments count; cancelled and completed ones do not.
+    // The doctor row is locked by create(), so two bookings cannot pass this check at the same time.
+    private boolean exceedsWeeklyLimit(Long patientId, Long doctorId, LocalDate day) {
+        LocalDate firstWindowStart = day.minusDays(WEEK_DAYS - 1);
+        List<LocalDate> booked = appointmentRepository.findStartTimesForPatientAndDoctor(
+                        patientId, doctorId, SCHEDULED,
+                        firstWindowStart.atStartOfDay(), day.plusDays(WEEK_DAYS).atStartOfDay())
+                .stream()
+                .map(LocalDateTime::toLocalDate)
+                .toList();
+
+        for (LocalDate start = firstWindowStart; !start.isAfter(day); start = start.plusDays(1)) {
+            LocalDate windowStart = start;
+            LocalDate windowEnd = start.plusDays(WEEK_DAYS);
+            long inWindow = booked.stream()
+                    .filter(date -> !date.isBefore(windowStart) && date.isBefore(windowEnd))
+                    .count();
+            if (inWindow + 1 > MAX_APPOINTMENTS_PER_DOCTOR_PER_WEEK) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Transactional(readOnly = true)
@@ -122,6 +155,7 @@ public class AppointmentService {
 
         // Upcoming appointments first (soonest first), then past ones (most recent first).
         LocalDateTime now = LocalDateTime.now(clock);
+        LocalDate today = now.toLocalDate();
         Comparator<Appointment> byStart = Comparator.comparing(Appointment::getStartTime);
         Stream<Appointment> upcoming = appointments.stream()
                 .filter(a -> !a.getStartTime().isBefore(now))
@@ -133,7 +167,7 @@ public class AppointmentService {
         // One query for all the reviews of the patient, instead of one per appointment.
         Set<Long> reviewedIds = reviewRepository.findReviewedAppointmentIds(patientId);
         return Stream.concat(upcoming, past)
-                .map(a -> AppointmentDto.from(a, reviewedIds.contains(a.getId())))
+                .map(a -> AppointmentDto.from(a, reviewedIds.contains(a.getId()), today))
                 .toList();
     }
 
@@ -165,7 +199,7 @@ public class AppointmentService {
         }
 
         appointment.setStatus(CANCELLED);
-        return AppointmentDto.from(appointment);
+        return AppointmentDto.from(appointment, LocalDate.now(clock));
     }
 
     // All 30-minute slot start times from the doctor's schedule on that day of the week.

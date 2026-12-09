@@ -68,7 +68,7 @@ export default function HomePage() {
           <ChatIllustration />
         </HeroCard>
         <HeroCard to="/medici" title="Experienced doctors, close to you" className="bg-brand-50" fullBleed>
-          <DoctorAvatar seed={heroDoctor?.id ?? 3} firstName={heroDoctor?.firstName ?? 'Maria'} className="h-full w-full" rounded="" cover />
+          <DoctorAvatar seed={heroDoctor?.id ?? 3} gender={heroDoctor?.gender ?? 'FEMALE'} age={heroDoctor?.age} firstName={heroDoctor?.firstName ?? 'Maria'} className="h-full w-full" rounded="" cover />
         </HeroCard>
         <HeroCard to="/medici" title="Book online in two minutes" className="bg-sky-50" light>
           <CalendarIllustration />
@@ -167,7 +167,7 @@ export default function HomePage() {
                 to={`/medici/${doctor.id}`}
                 className="group overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-black/5 transition hover:shadow-md"
               >
-                <DoctorAvatar seed={doctor.id} firstName={doctor.firstName} className="aspect-square w-full" rounded="" />
+                <DoctorAvatar seed={doctor.id} gender={doctor.gender} age={doctor.age} firstName={doctor.firstName} className="aspect-square w-full" rounded="" />
                 <div className="p-5">
                   <h3 className="font-semibold group-hover:text-brand-600">
                     Dr. {doctor.firstName} {doctor.lastName}

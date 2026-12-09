@@ -84,7 +84,7 @@ export default function DoctorProfilePage() {
       <div className="grid items-start gap-6 lg:grid-cols-[1fr_24rem]">
         <div className="min-w-0 space-y-6">
           <section className="overflow-hidden rounded-[2rem] bg-white shadow-sm ring-1 ring-black/5 sm:flex">
-            <DoctorAvatar seed={doctor.id} firstName={doctor.firstName} className="aspect-square w-full sm:w-64" rounded="" cover title={name} />
+            <DoctorAvatar seed={doctor.id} gender={doctor.gender} age={doctor.age} firstName={doctor.firstName} className="aspect-square w-full sm:w-64" rounded="" cover title={name} />
             <div className="flex flex-col justify-center p-6 sm:p-10">
               <Link
                 to={`/medici?specialitate=${doctor.specialtyId}`}

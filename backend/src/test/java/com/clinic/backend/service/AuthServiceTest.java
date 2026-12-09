@@ -8,10 +8,11 @@ import com.clinic.backend.entity.User;
 import com.clinic.backend.exception.DuplicateResourceException;
 import com.clinic.backend.repository.UserRepository;
 import com.clinic.backend.security.JwtService;
+import com.clinic.backend.exception.InvalidRequestException;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -20,6 +21,9 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -42,8 +46,16 @@ class AuthServiceTest {
     @Mock
     private AuthenticationManager authenticationManager;
 
-    @InjectMocks
+    private static final ZoneId ZONE = ZoneId.of("Europe/Bucharest");
+    private static final LocalDate TODAY = LocalDate.of(2026, 12, 9);
+
     private AuthService authService;
+
+    @BeforeEach
+    void setUp() {
+        Clock fixedClock = Clock.fixed(TODAY.atTime(10, 0).atZone(ZONE).toInstant(), ZONE);
+        authService = new AuthService(userRepository, passwordEncoder, jwtService, authenticationManager, fixedClock);
+    }
 
     @Test
     void registerCreatesPatientWithHashedPasswordAndNormalizedEmail() {
@@ -60,7 +72,37 @@ class AuthServiceTest {
         assertThat(saved.getValue().getRole()).isEqualTo(Role.PATIENT);
         assertThat(saved.getValue().getPhone()).isEqualTo("0712345678");
         assertThat(saved.getValue().getCreatedAt()).isNotNull();
+        assertThat(saved.getValue().getBirthDate()).isEqualTo(LocalDate.of(2000, 5, 1));
         assertThat(response.getToken()).isEqualTo("jwt-token");
+    }
+
+    @Test
+    void patientWhoTurns18TodayCanRegister() {
+        when(userRepository.findByEmail("ana.pop@test.local")).thenReturn(Optional.empty());
+        when(passwordEncoder.encode(any())).thenReturn("hashed");
+
+        authService.register(request("ana.pop@test.local", TODAY.minusYears(18)));
+
+        verify(userRepository).saveAndFlush(any(User.class));
+    }
+
+    @Test
+    void patientYoungerThan18IsRejected() {
+        assertThatThrownBy(() -> authService.register(request("ana.pop@test.local", TODAY.minusYears(18).plusDays(1))))
+                .isInstanceOf(InvalidRequestException.class)
+                .hasMessage("You must be at least 18 years old");
+        verify(userRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void birthDateInTheFutureOrTooOldIsRejected() {
+        assertThatThrownBy(() -> authService.register(request("ana.pop@test.local", TODAY.plusDays(1))))
+                .isInstanceOf(InvalidRequestException.class)
+                .hasMessage("Birth date cannot be in the future");
+        assertThatThrownBy(() -> authService.register(request("ana.pop@test.local", LocalDate.of(1890, 1, 1))))
+                .isInstanceOf(InvalidRequestException.class)
+                .hasMessage("Birth date is not valid");
+        verify(userRepository, never()).saveAndFlush(any());
     }
 
     @Test
@@ -108,6 +150,10 @@ class AuthServiceTest {
     }
 
     private static RegisterRequest request(String email) {
-        return new RegisterRequest("Ana", "Pop", email, "Secret123!", "0712345678");
+        return request(email, LocalDate.of(2000, 5, 1));
+    }
+
+    private static RegisterRequest request(String email, LocalDate birthDate) {
+        return new RegisterRequest("Ana", "Pop", email, "Secret123!", "0712345678", birthDate);
     }
 }

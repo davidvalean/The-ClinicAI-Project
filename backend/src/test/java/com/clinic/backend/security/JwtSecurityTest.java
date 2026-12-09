@@ -34,7 +34,7 @@ class JwtSecurityTest {
     void registerIsPublicAndReturnsToken() throws Exception {
         String email = "patient-" + UUID.randomUUID() + "@test.local";
         String body = """
-                {"firstName":"Ana","lastName":"Pop","email":"%s","password":"Secret123!"}
+                {"firstName":"Ana","lastName":"Pop","email":"%s","password":"Secret123!","birthDate":"2000-05-01"}
                 """.formatted(email);
 
         mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(body))
