@@ -24,6 +24,10 @@ public interface DoctorRepository extends JpaRepository<Doctor, Long> {
     @EntityGraph(attributePaths = {"user", "specialty"})
     List<Doctor> findBySpecialtyId(Long specialtyId, Sort sort);
 
+    // Doctors created before the gender became required (filled in by the seeder).
+    @EntityGraph(attributePaths = {"user"})
+    List<Doctor> findByGenderIsNull();
+
     @EntityGraph(attributePaths = {"user", "specialty", "schedules"})
     Optional<Doctor> findWithDetailsById(Long id);
 

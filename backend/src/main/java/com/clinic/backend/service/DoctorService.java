@@ -1,5 +1,6 @@
 package com.clinic.backend.service;
 
+import com.clinic.backend.dto.DoctorAdminDto;
 import com.clinic.backend.dto.DoctorCreateRequest;
 import com.clinic.backend.dto.DoctorDto;
 import com.clinic.backend.dto.DoctorProfileDto;
@@ -16,12 +17,15 @@ import com.clinic.backend.repository.DoctorRepository;
 import com.clinic.backend.repository.SpecialtyRepository;
 import com.clinic.backend.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.EnumSet;
 import java.util.List;
@@ -39,6 +43,7 @@ public class DoctorService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final ReviewService reviewService;
+    private final Clock clock;
 
     @Transactional(readOnly = true)
     public List<DoctorDto> findAll(Long specialtyId) {
@@ -47,8 +52,9 @@ public class DoctorService {
                 : doctorRepository.findBySpecialtyId(specialtyId, BY_NAME);
         // One query for the ratings of all listed doctors.
         Map<Long, DoctorRating> ratings = reviewService.ratingsFor(doctors.stream().map(Doctor::getId).toList());
+        LocalDate today = LocalDate.now(clock);
         return doctors.stream()
-                .map(doctor -> DoctorDto.from(doctor, ratings.getOrDefault(doctor.getId(), DoctorRating.NONE)))
+                .map(doctor -> DoctorDto.from(doctor, ratings.getOrDefault(doctor.getId(), DoctorRating.NONE), today))
                 .toList();
     }
 
@@ -57,11 +63,19 @@ public class DoctorService {
         return toProfile(getOrThrow(id));
     }
 
+    // Everything the admin edit form needs, including the full birth date (not public).
+    @Transactional(readOnly = true)
+    public DoctorAdminDto findForAdmin(Long id) {
+        return DoctorAdminDto.from(getOrThrow(id));
+    }
+
     @Transactional
     public DoctorProfileDto create(DoctorCreateRequest request) {
-        String email = request.email().trim();
+        AgePolicy.requireAdult(request.birthDate(), LocalDate.now(clock));
+        // Same normalization as patient registration: "Ana@Clinic.ro " and "ana@clinic.ro" are one account.
+        String email = AuthService.normalizeEmail(request.email());
         if (userRepository.findByEmail(email).isPresent()) {
-            throw new DuplicateResourceException("Email \"" + email + "\" is already used");
+            throw duplicateEmail(email);
         }
 
         User user = new User();
@@ -70,30 +84,41 @@ public class DoctorService {
         user.setEmail(email);
         user.setPasswordHash(passwordEncoder.encode(request.password()));
         user.setPhone(request.phone());
+        user.setBirthDate(request.birthDate());
         user.setRole(Role.DOCTOR);
-        user.setCreatedAt(LocalDateTime.now());
+        user.setCreatedAt(LocalDateTime.now(clock));
 
         Doctor doctor = new Doctor();
         doctor.setUser(user);
         doctor.setSpecialty(getSpecialtyOrThrow(request.specialtyId()));
         doctor.setBio(request.bio());
+        doctor.setGender(request.gender());
         if (request.schedule() != null) {
             addSchedule(doctor, request.schedule());
         }
 
-        return toProfile(doctorRepository.save(doctor));
+        try {
+            // saveAndFlush sends the INSERT now, so two requests with the same email at the
+            // same time are caught by the unique constraint here.
+            return toProfile(doctorRepository.saveAndFlush(doctor));
+        } catch (DataIntegrityViolationException ex) {
+            throw duplicateEmail(email);
+        }
     }
 
     @Transactional
     public DoctorProfileDto update(Long id, DoctorUpdateRequest request) {
+        AgePolicy.requireAdult(request.birthDate(), LocalDate.now(clock));
         Doctor doctor = getOrThrow(id);
 
         User user = doctor.getUser();
         user.setFirstName(request.firstName().trim());
         user.setLastName(request.lastName().trim());
         user.setPhone(request.phone());
+        user.setBirthDate(request.birthDate());
         doctor.setSpecialty(getSpecialtyOrThrow(request.specialtyId()));
         doctor.setBio(request.bio());
+        doctor.setGender(request.gender());
 
         if (request.schedule() != null) {
             doctor.getSchedules().clear();
@@ -117,7 +142,11 @@ public class DoctorService {
     }
 
     private DoctorProfileDto toProfile(Doctor doctor) {
-        return DoctorProfileDto.from(doctor, reviewService.ratingFor(doctor.getId()));
+        return DoctorProfileDto.from(doctor, reviewService.ratingFor(doctor.getId()), LocalDate.now(clock));
+    }
+
+    private static DuplicateResourceException duplicateEmail(String email) {
+        return new DuplicateResourceException("Email \"" + email + "\" is already used");
     }
 
     private Doctor getOrThrow(Long id) {

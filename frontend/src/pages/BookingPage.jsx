@@ -19,6 +19,10 @@ function bookingErrorMessage(error) {
   if (status === 409 && message.includes('already have')) {
     return 'You already have an appointment with this doctor on the chosen day. Pick another day.'
   }
+  // AppointmentService: at most 3 scheduled appointments with the same doctor in any 7 consecutive days.
+  if (status === 409 && message.includes('7 consecutive days')) {
+    return 'You can have at most 3 appointments with the same doctor in any 7 days. Pick a later date or cancel another appointment.'
+  }
   if (status === 409) return 'The chosen time has just been taken by someone else. Pick another time.'
   if (status === 400) return 'The chosen time is no longer available. Pick another time.'
   return errorMessage(error)
@@ -262,7 +266,7 @@ export default function BookingPage() {
         {/* summary, stays in view while scrolling on large screens */}
         <Card className="space-y-5 lg:sticky lg:top-6">
           <div className="flex items-center gap-4">
-            <DoctorAvatar seed={doctor.id} firstName={doctor.firstName} className="h-16 w-16" title={doctorName} />
+            <DoctorAvatar seed={doctor.id} gender={doctor.gender} age={doctor.age} firstName={doctor.firstName} className="h-16 w-16" title={doctorName} />
             <div>
               <p className="font-semibold">{doctorName}</p>
               <p className="text-sm text-muted">{specialtyLabel(doctor.specialtyName)}</p>

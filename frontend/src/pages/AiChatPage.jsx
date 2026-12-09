@@ -94,7 +94,7 @@ function RecommendedDoctors({ specialtyId, specialtyName }) {
             return (
               <li key={doctor.id} className="flex flex-col gap-3 rounded-xl bg-canvas p-3 sm:flex-row sm:items-center">
                 <Link to={`/medici/${doctor.id}`} className="flex min-w-0 flex-1 items-center gap-3">
-                  <DoctorAvatar seed={doctor.id} firstName={doctor.firstName} className="h-11 w-11" title={name} />
+                  <DoctorAvatar seed={doctor.id} gender={doctor.gender} age={doctor.age} firstName={doctor.firstName} className="h-11 w-11" title={name} />
                   <span className="min-w-0">
                     <span className="block truncate font-semibold hover:text-brand-600">{name}</span>
                     <span className="block text-xs text-muted">{label}</span>

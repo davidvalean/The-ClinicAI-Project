@@ -47,6 +47,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/specialties", "/api/specialties/**").permitAll()
                         // Must stay above the public /api/doctors/** rule: the first matching rule wins.
                         .requestMatchers(HttpMethod.GET, "/api/doctors/*/slots").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/doctors/*/admin").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/doctors", "/api/doctors/**").permitAll()
                         .anyRequest().authenticated()
                 )

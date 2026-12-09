@@ -5,9 +5,9 @@ import AuthLayout from '../components/AuthLayout'
 import FormField from '../components/FormField'
 import { Alert, Button } from '../components/ui'
 import { homePathFor, useAuth } from '../context/auth'
-import { normalizePhone, validateRegister } from '../utils/validation'
+import { earliestBirthDate, latestAdultBirthDate, MIN_AGE, normalizePhone, validateRegister } from '../utils/validation'
 
-const EMPTY_FORM = { firstName: '', lastName: '', email: '', phone: '', password: '', confirmPassword: '' }
+const EMPTY_FORM = { firstName: '', lastName: '', email: '', phone: '', birthDate: '', password: '', confirmPassword: '' }
 
 // Creates a patient account (POST /api/auth/register) and logs the new user in right away.
 export default function RegisterPage() {
@@ -48,6 +48,7 @@ export default function RegisterPage() {
         password: form.password,
         // The phone is optional; send nothing rather than an empty string.
         phone: form.phone.trim() ? normalizePhone(form.phone) : null,
+        birthDate: form.birthDate,
       })
       navigate(redirectTo ?? homePathFor(created), { replace: true })
     } catch (error) {
@@ -77,6 +78,17 @@ export default function RegisterPage() {
           value={form.email}
           onChange={update('email')}
           error={errors.email}
+        />
+        <FormField
+          label="Date of birth"
+          type="date"
+          autoComplete="bday"
+          min={earliestBirthDate()}
+          max={latestAdultBirthDate()}
+          hint={`You must be at least ${MIN_AGE} years old to create an account.`}
+          value={form.birthDate}
+          onChange={update('birthDate')}
+          error={errors.birthDate}
         />
         <FormField
           label="Phone (optional)"

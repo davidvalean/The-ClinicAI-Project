@@ -212,7 +212,7 @@ class RecommendationServiceTest {
 
     private static RecommendedDoctorDto recommended(Long id, DoctorRating rating, TimeSlotDto firstSlot) {
         Doctor doctor = doctor(id, new Specialty(SPECIALTY_ID, "Cardiology", null));
-        return new RecommendedDoctorDto(DoctorDto.from(doctor, rating), List.of(firstSlot));
+        return new RecommendedDoctorDto(DoctorDto.from(doctor, rating, TODAY), List.of(firstSlot));
     }
 
     private static Doctor doctor(Long id, Specialty specialty) {

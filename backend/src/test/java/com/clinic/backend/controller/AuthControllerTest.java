@@ -26,7 +26,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class AuthControllerTest {
 
     private static final String VALID_REGISTER = """
-            {"firstName":"Ana","lastName":"Pop","email":"ana.pop@test.local","password":"Secret123!","phone":"0712345678"}
+            {"firstName":"Ana","lastName":"Pop","email":"ana.pop@test.local","password":"Secret123!","phone":"0712345678",
+             "birthDate":"2000-05-01"}
             """;
 
     private AuthService authService;

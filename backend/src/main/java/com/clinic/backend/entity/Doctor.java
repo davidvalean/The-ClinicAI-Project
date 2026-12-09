@@ -3,6 +3,8 @@ package com.clinic.backend.entity;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -43,6 +45,13 @@ public class Doctor {
 
     @Column(length = 1000)
     private String bio;
+
+    // Required when an admin creates or edits a doctor. The column stays nullable only because
+    // ddl-auto=update cannot add a NOT NULL column to a table that already has rows;
+    // the seeder fills it in for older doctors.
+    @Enumerated(EnumType.STRING)
+    @Column(length = 6)
+    private Gender gender;
 
     @OneToMany(mappedBy = "doctor", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<DoctorSchedule> schedules = new ArrayList<>();

@@ -54,7 +54,7 @@ class DoctorApiTest {
     private String doctorJson(String email, Long specialtyId, String schedule) {
         return """
                 {"firstName":"Test","lastName":"Doctor","email":"%s","password":"Parola123!",
-                 "specialtyId":%d,"schedule":%s}
+                 "gender":"FEMALE","birthDate":"1980-04-12","specialtyId":%d,"schedule":%s}
                 """.formatted(email, specialtyId, schedule);
     }
 
@@ -110,7 +110,7 @@ class DoctorApiTest {
         // The replacement reuses a day that already exists, which exercises the unique constraint.
         Long id = seededDoctor().getId();
         String body = """
-                {"firstName":"Nume","lastName":"Nou","specialtyId":%d,
+                {"firstName":"Nume","lastName":"Nou","gender":"MALE","birthDate":"1971-05-14","specialtyId":%d,
                  "schedule":[{"dayOfWeek":"MONDAY","startTime":"07:00","endTime":"11:00"}]}
                 """.formatted(specialtyId("Cardiology"));
 

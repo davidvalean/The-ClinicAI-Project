@@ -72,7 +72,7 @@ public class RecommendationService {
 
         return available.entrySet().stream()
                 .map(entry -> new RecommendedDoctorDto(
-                        DoctorDto.from(entry.getKey(), ratings.getOrDefault(entry.getKey().getId(), DoctorRating.NONE)),
+                        DoctorDto.from(entry.getKey(), ratings.getOrDefault(entry.getKey().getId(), DoctorRating.NONE), today),
                         entry.getValue()))
                 .sorted(RECOMMENDATION_ORDER)
                 .limit(maxDoctors)

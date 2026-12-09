@@ -6,6 +6,7 @@ import Icon from '../components/Icon'
 import { Alert, Button, Card, EmptyState, LoadingBlock, PageHeader, Spinner } from '../components/ui'
 import { shortTime } from '../utils/dates'
 import { specialtyLabel } from '../utils/specialties'
+import { birthDateError, earliestBirthDate, latestAdultBirthDate } from '../utils/validation'
 
 // Owner: Stefan (B). Admin panel with three tabs:
 // - Statistics: GET /api/admin/stats/specialties?from=&to= and /api/admin/stats/monthly?year=
@@ -223,7 +224,13 @@ function StatsTab() {
 
 // ---------- Doctors ----------
 
-const EMPTY_DOCTOR = { firstName: '', lastName: '', email: '', password: '', phone: '', specialtyId: '', bio: '' }
+const EMPTY_DOCTOR = { firstName: '', lastName: '', email: '', password: '', phone: '', gender: '', birthDate: '', specialtyId: '', bio: '' }
+
+// The doctor's sex is required: it decides how the avatar is drawn.
+const GENDERS = [
+  ['FEMALE', 'Female'],
+  ['MALE', 'Male'],
+]
 
 function emptySchedule() {
   return Object.fromEntries(WEEK.map(([key]) => [key, { enabled: false, startTime: '09:00', endTime: '17:00' }]))
@@ -237,6 +244,9 @@ function validateDoctor(form, schedule, isNew) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) errors.email = 'Enter a valid email address.'
     if (form.password.length < 8 || form.password.length > 72) errors.password = 'The password must have 8-72 characters.'
   }
+  if (!form.gender) errors.gender = 'Choose the sex of the doctor.'
+  const birthError = birthDateError(form.birthDate, 'The doctor')
+  if (birthError) errors.birthDate = birthError
   if (!form.specialtyId) errors.specialtyId = 'Choose a specialty.'
   if (form.bio.length > 1000) errors.bio = 'The description can have at most 1000 characters.'
   const badDay = WEEK.find(([key]) => schedule[key].enabled && schedule[key].startTime >= schedule[key].endTime)
@@ -257,11 +267,20 @@ function DoctorForm({ doctorId, specialties, onSaved, onCancel }) {
   useEffect(() => {
     if (isNew) return undefined
     let cancelled = false
+    // The admin-only endpoint also returns the full birth date (public profiles only show the age).
     api
-      .get(`/doctors/${doctorId}`)
+      .get(`/doctors/${doctorId}/admin`)
       .then(({ data }) => {
         if (cancelled) return
-        setForm({ ...EMPTY_DOCTOR, firstName: data.firstName, lastName: data.lastName, specialtyId: String(data.specialtyId), bio: data.bio ?? '' })
+        setForm({
+          ...EMPTY_DOCTOR,
+          firstName: data.firstName,
+          lastName: data.lastName,
+          gender: data.gender ?? '',
+          birthDate: data.birthDate ?? '',
+          specialtyId: String(data.specialtyId),
+          bio: data.bio ?? '',
+        })
         const loaded = emptySchedule()
         for (const entry of data.schedule ?? []) {
           loaded[entry.dayOfWeek] = { enabled: true, startTime: shortTime(entry.startTime), endTime: shortTime(entry.endTime) }
@@ -301,6 +320,8 @@ function DoctorForm({ doctorId, specialties, onSaved, onCancel }) {
       firstName: form.firstName.trim(),
       lastName: form.lastName.trim(),
       phone: form.phone.trim() || null,
+      gender: form.gender,
+      birthDate: form.birthDate,
       specialtyId: Number(form.specialtyId),
       bio: form.bio.trim() || null,
       schedule: WEEK.filter(([key]) => schedule[key].enabled).map(([key]) => ({
@@ -364,6 +385,33 @@ function DoctorForm({ doctorId, specialties, onSaved, onCancel }) {
               />
             </>
           )}
+          <fieldset>
+            <legend className="mb-1.5 block text-sm font-medium">Sex</legend>
+            <div className="flex gap-3" role="radiogroup" aria-invalid={Boolean(errors.gender)}>
+              {GENDERS.map(([value, label]) => (
+                <label
+                  key={value}
+                  className={`flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-2xl border px-4 py-3 text-[15px] transition has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-brand-50 ${
+                    form.gender === value ? 'border-brand-400 bg-brand-50 font-semibold text-brand-700' : 'border-black/10 bg-white'
+                  }`}
+                >
+                  <input type="radio" name="doctor-gender" value={value} checked={form.gender === value} onChange={update('gender')} className="sr-only" />
+                  {label}
+                </label>
+              ))}
+            </div>
+            {errors.gender && <p className="mt-1.5 text-sm text-brand-700">{errors.gender}</p>}
+          </fieldset>
+          <FormField
+            label="Date of birth"
+            type="date"
+            min={earliestBirthDate()}
+            max={latestAdultBirthDate()}
+            hint="At least 18 years old. Used for the avatar; only the age is shown publicly."
+            value={form.birthDate}
+            onChange={update('birthDate')}
+            error={errors.birthDate}
+          />
           <FormField
             label="Phone (optional)"
             type="tel"
@@ -510,7 +558,7 @@ function DoctorsTab({ specialties }) {
         <ul className="divide-y divide-black/5 overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-black/5">
           {doctors.map((doctor) => (
             <li key={doctor.id} className="flex items-center gap-4 px-5 py-4">
-              <DoctorAvatar seed={doctor.id} firstName={doctor.firstName} className="h-11 w-11" />
+              <DoctorAvatar seed={doctor.id} gender={doctor.gender} age={doctor.age} firstName={doctor.firstName} className="h-11 w-11" />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">
                   Dr. {doctor.firstName} {doctor.lastName}

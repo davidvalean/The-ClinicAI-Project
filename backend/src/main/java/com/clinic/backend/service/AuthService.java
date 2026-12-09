@@ -16,6 +16,8 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Locale;
 
@@ -27,8 +29,10 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
+    private final Clock clock;
 
     public AuthResponse register(RegisterRequest request) {
+        AgePolicy.requireAdult(request.getBirthDate(), LocalDate.now(clock));
         String email = normalizeEmail(request.getEmail());
         if (userRepository.findByEmail(email).isPresent()) {
             throw new DuplicateResourceException("An account with email " + email + " already exists");
@@ -39,10 +43,11 @@ public class AuthService {
         user.setLastName(request.getLastName().trim());
         user.setEmail(email);
         user.setPhone(request.getPhone());
+        user.setBirthDate(request.getBirthDate());
         user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
         // Self-registration always creates a patient; doctors and admins are created by an admin or the seeder.
         user.setRole(Role.PATIENT);
-        user.setCreatedAt(LocalDateTime.now());
+        user.setCreatedAt(LocalDateTime.now(clock));
 
         try {
             // saveAndFlush sends the INSERT now, so two registrations with the same email at the
@@ -71,7 +76,7 @@ public class AuthService {
     }
 
     // "  Ana.Pop@Mail.com " and "ana.pop@mail.com" are the same account.
-    private static String normalizeEmail(String email) {
+    static String normalizeEmail(String email) {
         return email.trim().toLowerCase(Locale.ROOT);
     }
 }

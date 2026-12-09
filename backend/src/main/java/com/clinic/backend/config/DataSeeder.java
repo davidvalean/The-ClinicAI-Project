@@ -3,6 +3,7 @@ package com.clinic.backend.config;
 import com.clinic.backend.entity.Appointment;
 import com.clinic.backend.entity.AppointmentStatus;
 import com.clinic.backend.entity.Doctor;
+import com.clinic.backend.entity.Gender;
 import com.clinic.backend.entity.Review;
 import com.clinic.backend.entity.Role;
 import com.clinic.backend.entity.Specialty;
@@ -30,12 +31,15 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import static com.clinic.backend.entity.AppointmentStatus.CANCELLED;
 import static com.clinic.backend.entity.AppointmentStatus.COMPLETED;
 import static com.clinic.backend.entity.AppointmentStatus.SCHEDULED;
+import static com.clinic.backend.entity.Gender.FEMALE;
+import static com.clinic.backend.entity.Gender.MALE;
 import static java.time.DayOfWeek.FRIDAY;
 import static java.time.DayOfWeek.MONDAY;
 import static java.time.DayOfWeek.THURSDAY;
@@ -55,6 +59,50 @@ public class DataSeeder implements CommandLineRunner {
     private static final List<DayOfWeek> MON_WED_FRI = List.of(MONDAY, WEDNESDAY, FRIDAY);
     private static final List<DayOfWeek> TUE_THU = List.of(TUESDAY, THURSDAY);
 
+    // Fixed birth dates for the demo accounts, so the doctors have varied, believable ages
+    // (the avatars use them) and the demo looks the same on every machine.
+    private static final Map<String, LocalDate> DEMO_BIRTH_DATES = Map.ofEntries(
+            Map.entry("admin@clinic.ro", LocalDate.of(1985, 6, 15)),
+            Map.entry("pacient@clinic.ro", LocalDate.of(1998, 3, 21)),
+            Map.entry("andrei.popescu@clinic.ro", LocalDate.of(1971, 5, 14)),
+            Map.entry("elena.ionescu@clinic.ro", LocalDate.of(1982, 9, 3)),
+            Map.entry("maria.dumitrescu@clinic.ro", LocalDate.of(1990, 1, 22)),
+            Map.entry("radu.stan@clinic.ro", LocalDate.of(1964, 11, 8)),
+            Map.entry("ioana.marin@clinic.ro", LocalDate.of(1993, 6, 30)),
+            Map.entry("mihai.georgescu@clinic.ro", LocalDate.of(1978, 3, 17)),
+            Map.entry("ana.stoica@clinic.ro", LocalDate.of(1987, 10, 5)),
+            Map.entry("vlad.constantin@clinic.ro", LocalDate.of(1985, 2, 11)),
+            Map.entry("cristina.munteanu@clinic.ro", LocalDate.of(1968, 7, 25)),
+            Map.entry("bogdan.florea@clinic.ro", LocalDate.of(1961, 12, 19)),
+            Map.entry("laura.nistor@clinic.ro", LocalDate.of(1995, 4, 2)),
+            Map.entry("paul.rusu@clinic.ro", LocalDate.of(1972, 8, 28)),
+            Map.entry("ana.pavel@clinic.ro", LocalDate.of(1992, 7, 4)),
+            Map.entry("mihai.radu@clinic.ro", LocalDate.of(1987, 11, 19)),
+            Map.entry("ioana.vasile@clinic.ro", LocalDate.of(2001, 2, 8)),
+            Map.entry("george.enache@clinic.ro", LocalDate.of(1965, 9, 30)),
+            Map.entry("elena.dobre@clinic.ro", LocalDate.of(1979, 5, 12)),
+            Map.entry("cristian.lungu@clinic.ro", LocalDate.of(1995, 12, 1)),
+            Map.entry("andreea.matei@clinic.ro", LocalDate.of(2003, 8, 17)),
+            Map.entry("florin.toma@clinic.ro", LocalDate.of(1958, 4, 26)));
+
+    // The sex of the demo doctors, for databases created before the field existed.
+    private static final Map<String, Gender> DEMO_DOCTOR_GENDERS = Map.ofEntries(
+            Map.entry("andrei.popescu@clinic.ro", MALE),
+            Map.entry("elena.ionescu@clinic.ro", FEMALE),
+            Map.entry("maria.dumitrescu@clinic.ro", FEMALE),
+            Map.entry("radu.stan@clinic.ro", MALE),
+            Map.entry("ioana.marin@clinic.ro", FEMALE),
+            Map.entry("mihai.georgescu@clinic.ro", MALE),
+            Map.entry("ana.stoica@clinic.ro", FEMALE),
+            Map.entry("vlad.constantin@clinic.ro", MALE),
+            Map.entry("cristina.munteanu@clinic.ro", FEMALE),
+            Map.entry("bogdan.florea@clinic.ro", MALE),
+            Map.entry("laura.nistor@clinic.ro", FEMALE),
+            Map.entry("paul.rusu@clinic.ro", MALE));
+
+    // Romanian male first names that end in "a", so guessGender does not make them female.
+    private static final Set<String> MALE_NAMES_ENDING_IN_A = Set.of("luca", "mircea", "toma", "horia", "sava", "costea");
+
     private final SpecialtyRepository specialtyRepository;
     private final DoctorRepository doctorRepository;
     private final UserRepository userRepository;
@@ -72,6 +120,49 @@ public class DataSeeder implements CommandLineRunner {
         seedDoctors();
         seedAppointments();
         seedReviews();
+        fillMissingBirthDates();
+        fillMissingGenders();
+    }
+
+    // Accounts created before the birth date existed. Demo accounts get their fixed date; any other
+    // account gets an age derived from its id (patients 18-85, doctors and admins 30-65), so the
+    // value is stable and the same database always gives the same result. Existing dates are kept.
+    private void fillMissingBirthDates() {
+        LocalDate today = LocalDate.now(clock);
+        List<User> missing = userRepository.findByBirthDateIsNull();
+        for (User user : missing) {
+            LocalDate known = DEMO_BIRTH_DATES.get(user.getEmail());
+            user.setBirthDate(known != null ? known : derivedBirthDate(user, today));
+        }
+        userRepository.saveAll(missing);
+    }
+
+    static LocalDate derivedBirthDate(User user, LocalDate today) {
+        long id = user.getId() == null ? 0 : user.getId();
+        boolean patient = user.getRole() == Role.PATIENT;
+        int minAge = patient ? 18 : 30;
+        int maxAge = patient ? 85 : 65;
+        int age = minAge + (int) Math.floorMod(id * 37, (long) (maxAge - minAge + 1));
+        int extraDays = (int) Math.floorMod(id * 53, 365L);
+        return today.minusYears(age).minusDays(extraDays);
+    }
+
+    // Doctors created before the gender existed: the demo doctors get the right value, any other
+    // doctor is guessed once from the first name (Romanian female names usually end in "a").
+    // The admin can correct the guess in the "Edit doctor" form.
+    private void fillMissingGenders() {
+        List<Doctor> missing = doctorRepository.findByGenderIsNull();
+        for (Doctor doctor : missing) {
+            User user = doctor.getUser();
+            Gender known = DEMO_DOCTOR_GENDERS.get(user.getEmail());
+            doctor.setGender(known != null ? known : guessGender(user.getFirstName()));
+        }
+        doctorRepository.saveAll(missing);
+    }
+
+    static Gender guessGender(String firstName) {
+        String name = firstName == null ? "" : firstName.trim().toLowerCase(Locale.ROOT);
+        return name.endsWith("a") && !MALE_NAMES_ENDING_IN_A.contains(name) ? FEMALE : MALE;
     }
 
     private void seedSpecialties() {
@@ -104,18 +195,18 @@ public class DataSeeder implements CommandLineRunner {
                 .collect(Collectors.toMap(Specialty::getName, Function.identity()));
 
         doctorRepository.saveAll(List.of(
-                doctor("Andrei", "Popescu", specialties.get("Cardiology"), "Interventional cardiologist.", ALL_WEEK, 9, 17),
-                doctor("Elena", "Ionescu", specialties.get("Cardiology"), "Specialist in heart failure.", MON_WED_FRI, 8, 14),
-                doctor("Maria", "Dumitrescu", specialties.get("Dermatology"), "Medical and aesthetic dermatology.", ALL_WEEK, 10, 18),
-                doctor("Radu", "Stan", specialties.get("Neurology"), "Focused on migraines and epilepsy.", TUE_THU, 9, 15),
-                doctor("Ioana", "Marin", specialties.get("Neurology"), "Stroke recovery and rehabilitation.", MON_WED_FRI, 12, 18),
-                doctor("Mihai", "Georgescu", specialties.get("Pediatrics"), "General pediatrics.", ALL_WEEK, 8, 16),
-                doctor("Ana", "Stoica", specialties.get("Pediatrics"), "Pediatric allergies and asthma.", TUE_THU, 10, 16),
-                doctor("Vlad", "Constantin", specialties.get("Orthopedics"), "Sports injuries.", MON_WED_FRI, 9, 17),
-                doctor("Cristina", "Munteanu", specialties.get("Ophthalmology"), "Cataract and refractive surgery.", ALL_WEEK, 9, 15),
-                doctor("Bogdan", "Florea", specialties.get("Internal Medicine"), "Chronic disease management.", ALL_WEEK, 8, 14),
-                doctor("Laura", "Nistor", specialties.get("Internal Medicine"), "Preventive medicine.", TUE_THU, 12, 18),
-                doctor("Paul", "Rusu", specialties.get("Otolaryngology (ENT)"), "Sinus and hearing disorders.", MON_WED_FRI, 10, 16)
+                doctor(MALE, "Andrei", "Popescu", specialties.get("Cardiology"), "Interventional cardiologist.", ALL_WEEK, 9, 17),
+                doctor(FEMALE, "Elena", "Ionescu", specialties.get("Cardiology"), "Specialist in heart failure.", MON_WED_FRI, 8, 14),
+                doctor(FEMALE, "Maria", "Dumitrescu", specialties.get("Dermatology"), "Medical and aesthetic dermatology.", ALL_WEEK, 10, 18),
+                doctor(MALE, "Radu", "Stan", specialties.get("Neurology"), "Focused on migraines and epilepsy.", TUE_THU, 9, 15),
+                doctor(FEMALE, "Ioana", "Marin", specialties.get("Neurology"), "Stroke recovery and rehabilitation.", MON_WED_FRI, 12, 18),
+                doctor(MALE, "Mihai", "Georgescu", specialties.get("Pediatrics"), "General pediatrics.", ALL_WEEK, 8, 16),
+                doctor(FEMALE, "Ana", "Stoica", specialties.get("Pediatrics"), "Pediatric allergies and asthma.", TUE_THU, 10, 16),
+                doctor(MALE, "Vlad", "Constantin", specialties.get("Orthopedics"), "Sports injuries.", MON_WED_FRI, 9, 17),
+                doctor(FEMALE, "Cristina", "Munteanu", specialties.get("Ophthalmology"), "Cataract and refractive surgery.", ALL_WEEK, 9, 15),
+                doctor(MALE, "Bogdan", "Florea", specialties.get("Internal Medicine"), "Chronic disease management.", ALL_WEEK, 8, 14),
+                doctor(FEMALE, "Laura", "Nistor", specialties.get("Internal Medicine"), "Preventive medicine.", TUE_THU, 12, 18),
+                doctor(MALE, "Paul", "Rusu", specialties.get("Otolaryngology (ENT)"), "Sinus and hearing disorders.", MON_WED_FRI, 10, 16)
         ));
     }
 
@@ -327,7 +418,7 @@ public class DataSeeder implements CommandLineRunner {
         return date;
     }
 
-    private Doctor doctor(String firstName, String lastName, Specialty specialty, String bio,
+    private Doctor doctor(Gender gender, String firstName, String lastName, Specialty specialty, String bio,
                           List<DayOfWeek> days, int startHour, int endHour) {
         String email = (firstName + "." + lastName).toLowerCase(Locale.ROOT) + "@clinic.ro";
 
@@ -335,6 +426,7 @@ public class DataSeeder implements CommandLineRunner {
         doctor.setUser(buildUser(firstName, lastName, email, DOCTOR_PASSWORD, Role.DOCTOR));
         doctor.setSpecialty(specialty);
         doctor.setBio(bio);
+        doctor.setGender(gender);
         days.forEach(day -> doctor.addSchedule(day, LocalTime.of(startHour, 0), LocalTime.of(endHour, 0)));
         return doctor;
     }
@@ -346,6 +438,8 @@ public class DataSeeder implements CommandLineRunner {
         user.setEmail(email);
         user.setPasswordHash(passwordEncoder.encode(password));
         user.setRole(role);
+        // Unknown emails stay null here and get a derived date in fillMissingBirthDates().
+        user.setBirthDate(DEMO_BIRTH_DATES.get(email));
         user.setCreatedAt(LocalDateTime.now());
         return user;
     }

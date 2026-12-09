@@ -3,7 +3,10 @@ package com.clinic.backend.dto;
 import com.clinic.backend.entity.Appointment;
 import com.clinic.backend.entity.AppointmentStatus;
 import com.clinic.backend.entity.Doctor;
+import com.clinic.backend.entity.Gender;
+import com.clinic.backend.service.AgePolicy;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 public record AppointmentDto(
@@ -11,6 +14,9 @@ public record AppointmentDto(
         Long doctorId,
         String doctorFirstName,
         String doctorLastName,
+        // For the doctor's avatar.
+        Gender doctorGender,
+        Integer doctorAge,
         String specialtyName,
         LocalDateTime startTime,
         LocalDateTime endTime,
@@ -23,17 +29,19 @@ public record AppointmentDto(
 ) {
 
     // For appointments that cannot have a review yet (just booked or just cancelled).
-    public static AppointmentDto from(Appointment appointment) {
-        return from(appointment, false);
+    public static AppointmentDto from(Appointment appointment, LocalDate today) {
+        return from(appointment, false, today);
     }
 
-    public static AppointmentDto from(Appointment appointment, boolean reviewed) {
+    public static AppointmentDto from(Appointment appointment, boolean reviewed, LocalDate today) {
         Doctor doctor = appointment.getDoctor();
         return new AppointmentDto(
                 appointment.getId(),
                 doctor.getId(),
                 doctor.getUser().getFirstName(),
                 doctor.getUser().getLastName(),
+                doctor.getGender(),
+                AgePolicy.ageOn(doctor.getUser().getBirthDate(), today),
                 doctor.getSpecialty().getName(),
                 appointment.getStartTime(),
                 appointment.getEndTime(),

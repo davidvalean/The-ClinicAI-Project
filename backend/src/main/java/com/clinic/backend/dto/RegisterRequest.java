@@ -2,12 +2,15 @@ package com.clinic.backend.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+
+import java.time.LocalDate;
 
 @Data
 @Builder
@@ -35,4 +38,8 @@ public class RegisterRequest {
     // Optional. Digits only, with an optional leading "+", e.g. 0712345678 or +40712345678.
     @Pattern(regexp = "^\\+?[0-9]{10,15}$", message = "Phone must have 10-15 digits, optionally starting with +")
     private String phone;
+
+    // "2001-04-23". The patient must be at least 18 years old (checked in AuthService).
+    @NotNull(message = "Birth date is required")
+    private LocalDate birthDate;
 }

@@ -662,6 +662,71 @@
         }
       }
     },
+    "/api/doctors/{id}/admin": {
+      "get": {
+        "tags": [
+          "doctor-controller"
+        ],
+        "operationId": "findForAdmin",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoctorAdminDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/appointments/{id}/ai-chat": {
+      "get": {
+        "tags": [
+          "doctor-appointment-controller"
+        ],
+        "operationId": "aiChat",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ChatMessageDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/appointments/me": {
       "get": {
         "tags": [
@@ -944,6 +1009,17 @@
             "maxLength": 1000,
             "minLength": 0
           },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "MALE",
+              "FEMALE"
+            ]
+          },
+          "birthDate": {
+            "type": "string",
+            "format": "date"
+          },
           "schedule": {
             "type": "array",
             "items": {
@@ -952,7 +1028,9 @@
           }
         },
         "required": [
+          "birthDate",
           "firstName",
+          "gender",
           "lastName",
           "specialtyId"
         ]
@@ -1000,6 +1078,17 @@
           },
           "specialtyName": {
             "type": "string"
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "MALE",
+              "FEMALE"
+            ]
+          },
+          "age": {
+            "type": "integer",
+            "format": "int32"
           },
           "schedule": {
             "type": "array",
@@ -1120,6 +1209,17 @@
             "maxLength": 1000,
             "minLength": 0
           },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "MALE",
+              "FEMALE"
+            ]
+          },
+          "birthDate": {
+            "type": "string",
+            "format": "date"
+          },
           "schedule": {
             "type": "array",
             "items": {
@@ -1128,8 +1228,10 @@
           }
         },
         "required": [
+          "birthDate",
           "email",
           "firstName",
+          "gender",
           "lastName",
           "password",
           "specialtyId"
@@ -1161,9 +1263,14 @@
           "phone": {
             "type": "string",
             "pattern": "^\\+?[0-9]{10,15}$"
+          },
+          "birthDate": {
+            "type": "string",
+            "format": "date"
           }
         },
         "required": [
+          "birthDate",
           "email",
           "firstName",
           "lastName",
@@ -1231,6 +1338,17 @@
           },
           "doctorLastName": {
             "type": "string"
+          },
+          "doctorGender": {
+            "type": "string",
+            "enum": [
+              "MALE",
+              "FEMALE"
+            ]
+          },
+          "doctorAge": {
+            "type": "integer",
+            "format": "int32"
           },
           "specialtyName": {
             "type": "string"
@@ -1438,6 +1556,17 @@
           "specialtyName": {
             "type": "string"
           },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "MALE",
+              "FEMALE"
+            ]
+          },
+          "age": {
+            "type": "integer",
+            "format": "int32"
+          },
           "averageRating": {
             "type": "number",
             "format": "double"
@@ -1499,6 +1628,45 @@
           "totalPages": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "DoctorAdminDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "MALE",
+              "FEMALE"
+            ]
+          },
+          "birthDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "specialtyId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "bio": {
+            "type": "string"
+          },
+          "schedule": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DoctorScheduleDto"
+            }
           }
         }
       },
